@@ -76,7 +76,7 @@ const galCfg=(()=>{const d=ld('tggal',null);return d&&d.u===galMe()?d:{}})();
 const galD=()=>{const d=ld('tggalalb',null);if(!d||d.u!==galMe())return{a:[],x:{},s:null,su:0};return JSON.parse(JSON.stringify({a:d.a||d.l||[],x:d.x||{},s:d.s||null,su:d.su||0}))};
 const galDSave=d=>sv('tggalalb',{u:galMe(),a:d.a,x:d.x,s:d.s,su:d.su});
 const galDSet=d=>{galDSave(d);galPushSoon()};
-const GAL={on:false,v:'main',tab:'photos',al:null,src:galD().s||[],c:galCfg.c||3,rev:!!galCfg.rev,sel:null,menu:false,sheet:false,sig:'',lp:0,map:new Map(),ids:[],q:[],act:0,io:null,busy:0,rec:null,rt:0,sy:0,pt:0};
+const GAL={on:false,v:'main',tab:'photos',al:null,src:galD().s||[],c:galCfg.c||3,rev:!!galCfg.rev,sel:null,menu:false,sheet:false,sig:'',lp:0,map:new Map(),th:new Map(),ids:[],q:[],act:0,io:null,busy:0,rec:null,rt:0,sy:0,pt:0};
 const GP={r:null,open:new Set(),tmp:[]};
 const galSave=()=>sv('tggal',{u:galMe(),c:GAL.c,rev:GAL.rev});
 const galAlb=()=>galD().a;
@@ -140,7 +140,7 @@ function galOk(f){
   return galCovers(f);
 }
 const galNewest=(a,b)=>(b.date-a.date)||(b.id-a.id);
-const galTh=f=>(galIsImg(f)&&f.size<=8e6)||(galIsVid(f)&&f.size<=25e6);
+const galTh=f=>(galIsImg(f)&&f.size<=40e6)||(galIsVid(f)&&f.size<=25e6);   /* фото до 40 МБ: превью делаем уменьшенной копией (раньше >8 МБ плитка оставалась пустой с подписью JPG) */
 /* ---------- вход: пароль / отпечаток каждый раз ---------- */
 function galLocksOf(r,p){const out=[];let a='';const ch=[''];for(const sg of p?p.split('/'):[]){a=a?a+'/'+sg:sg;ch.push(a)}for(const q of ch){const l=lockOf(r,q);if(l)out.push(l)}return out}
 async function galAuth(){
@@ -159,16 +159,42 @@ function galObserve(){
   if(GAL.io)GAL.io.disconnect();GAL.q=[];
   sc.querySelectorAll('[data-gnoth]').forEach(e=>e.classList.add('ok'));
   GAL.io=new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;GAL.io.unobserve(e.target);GAL.q.push(e.target)}galPump()},{root:sc,rootMargin:'300px'});
-  sc.querySelectorAll('[data-gth]').forEach(el=>{const f=GAL.map.get(+el.dataset.gth);if(f&&C.has(f.id)){el.innerHTML=thumb(f,C.get(f.id));el.classList.add('ok')}else GAL.io.observe(el)});
+  sc.querySelectorAll('[data-gth]').forEach(el=>{const f=GAL.map.get(+el.dataset.gth);if(f&&GAL.th.has(f.id)){el.innerHTML=`<img alt="" src="${GAL.th.get(f.id)}">`;el.classList.add('ok')}else GAL.io.observe(el)});
+}
+/* маленькая копия фото (≈360 px): лёгкая, не вытесняется из кэша больших файлов и не «чернеет» после выхода из просмотра */
+async function galMk(u){
+  const blob=await(await fetch(u)).blob();
+  let bmp=null;
+  try{bmp=await createImageBitmap(blob,{resizeWidth:360,resizeQuality:'medium'})}catch(e){}
+  let w,h,src;
+  if(bmp){w=bmp.width;h=bmp.height;src=bmp}
+  else{const im=new Image();im.src=u;await im.decode();const k=Math.min(1,360/im.naturalWidth);w=Math.max(1,Math.round(im.naturalWidth*k));h=Math.max(1,Math.round(im.naturalHeight*k));src=im}
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(src,0,0,w,h);
+  if(bmp&&bmp.close)bmp.close();
+  const out=await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('toBlob')),'image/jpeg',0.72));
+  return URL.createObjectURL(out);
 }
 function galPump(){
+  const sc=$('#galsc');
   while(GAL.act<3&&GAL.q.length){
-    const el=GAL.q.shift();if(!el.isConnected)continue;
+    const el=GAL.q.pop();   /* сначала самые свежие (то, что на экране сейчас), а не то, что пролистали раньше */
+    if(!el.isConnected)continue;
     if(U.on||loadingTrack){const e=el;setTimeout(()=>{if(e.isConnected&&GAL.io)GAL.io.observe(e)},4000);continue}
     const f=GAL.map.get(+el.dataset.gth);if(!f)continue;
+    if(sc){const r=el.getBoundingClientRect(),b=sc.getBoundingClientRect();if(r.bottom<b.top-600||r.top>b.bottom+600){if(GAL.io)GAL.io.observe(el);continue}}
+    const had=GAL.th.get(f.id);
+    if(had){el.innerHTML=`<img alt="" src="${had}">`;el.classList.add('ok');continue}
     GAL.act++;
-    urlOf(f).then(u=>{if(el.isConnected)el.innerHTML=thumb(f,u);el.classList.add('ok')}).catch(x=>{
-      /* раньше при ошибке плитка навсегда оставалась пустой с подписью JPG: теперь до 3 повторов с паузой */
+    urlOf(f).then(async u=>{
+      let h;
+      if(galIsImg(f)){
+        try{const t=await galMk(u);GAL.th.set(f.id,t);h=`<img alt="" src="${t}">`}
+        catch(e){if(f.size<=8e6)h=thumb(f,u);else throw e}
+      }else h=thumb(f,u);
+      if(el.isConnected)el.innerHTML=h;
+      el.classList.add('ok');
+    }).catch(x=>{
+      /* при ошибке — до 3 повторов с паузой, потом запись в журнал */
       const n=(el._gt||0)+1;el._gt=n;
       if(n<=3&&el.isConnected)setTimeout(()=>{if(el.isConnected&&GAL.io)GAL.io.observe(el)},3000*n);
       else{el.classList.add('ok');try{ulog('Галерея: превью не загрузилось — '+f.name+': '+err(x))}catch(e){}}
