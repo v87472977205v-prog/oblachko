@@ -212,7 +212,7 @@ let rpAnim=false,rswBusy=false;
 function drawRepos(){
   try{extSync()}catch(e){}
   {const cb=$('#conb');if(cb){cb.hidden=!isAdmin();cb.style.display=isAdmin()?'':'none'}}
-  try{const w=$('#whoami');w.hidden=!S.guestUser;w.textContent=S.guestUser?'Вы вошли как: '+S.guestUser+(ADXON?' · администратор':''):''}catch(e){}
+  try{const w=$('#whoami');w.hidden=!S.guestUser;w.textContent=S.guestUser?'Вы вошли как: '+S.guestUser   /* fixed40: пометка « · администратор» убрана — на устройстве пользователя режим ничем не выдаётся */:''}catch(e){}
   document.body.classList.toggle('own',isAdmin());
   $('#rsw').setAttribute('aria-checked',String(!!P.all));
   const L=[...(repoBlocked('')?[]:[['','Облако']]),...repos.filter(x=>!repoBlocked(x.name)&&(showRepo(x)||x.name===R())).map(x=>[x.name,x.name+(x.owner&&x.owner!==S.guestUser?' · '+x.owner:(S.viewer&&!x.guest?' · владелец':'')),!mineRepo(x)])];

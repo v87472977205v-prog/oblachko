@@ -9,7 +9,10 @@
    в строку поиска в меню и нажимает Enter: на ЭТОМ устройстве у этого пользователя включается режим администратора (isAdmin()
    становится истинным: консоль, расширения, статистика и т. д.). Личные данные пользователя (заметки, «волна», настройки)
    остаются его собственными: S.viewer и S.guestUser не меняются.
-   Отключает режим только настоящий владелец (отдельное устройство или всех сразу). Сам код в чате не хранится: только соль и
+   fixed40: режим держится ТОЛЬКО НА ОДНУ СЕССИЮ: состояние хранится в памяти страницы (ADXS), а не в localStorage. Закрыли/перезапустили
+   приложение или обновили страницу — режим выключен, код нужно вводить заново. Никаких сообщений и подсказок на устройстве пользователя
+   при включении, выключении и неверном коде нет (запись об активации в чате и журнал остаются — их видит только владелец).
+   Отключает режим также настоящий владелец (отдельное устройство или всех сразу). Сам код в чате не хранится: только соль и
    отпечаток PBKDF2-SHA256. Записи в чате: значок 🛡, разбор — refresh() в ядро-13-чтение-архива.js.
      {k:'code', v, s:соль, h:отпечаток, i:итераций}   текущий код (одна запись)
      {k:'act',  v, dv:устройство, u:пользователь, n:подпись}   кто и когда включил режим
@@ -17,6 +20,7 @@
 const ADXW='🛡 ',ADX_IT=300000;
 let ADXR=[];                      /* записи 🛡 из чата (заполняет refresh) */
 const ADXT={n:0,t:0};
+let ADXS=null;                    /* fixed40: {dv,t,u} — сессия администратора ТОЛЬКО в памяти; в localStorage больше не пишется */
 const adxTrue=()=>!S.viewer&&!S.guestUser;   /* настоящий владелец, а не включённый кодом */
 const adxDev=()=>{let d=ld('tgdev','');if(!d||typeof d!=='string'){d=Math.random().toString(36).slice(2,10);sv('tgdev',d)}return d};
 const adxLabel=()=>{
@@ -54,21 +58,21 @@ async function adxTry(code){
   let h='';try{h=await adxHash(c,rec.s,rec.i)}catch(e){return false}
   if(h!==rec.h)return false;
   const dv=adxDev(),t=Date.now(),u=S.guestUser||'';
-  sv('tgadx',{dv,t,u});ADXON=true;
+  ADXS={dv,t,u};ADXON=true;   /* fixed40: только в памяти (раньше sv('tgadx',…) — переживало закрытие приложения) */
   adxPut({k:'act',v:t,dv,u,n:adxLabel()}).catch(()=>{});
   try{jlog('adx','Включён режим администратора по коду')}catch(e){}
-  adxUi();say('Режим администратора включён');
+  adxUi();   /* fixed40: без уведомления на устройстве */
   return true;
 }
 function adxOff(silent){
-  ADXON=false;try{localStorage.removeItem('tgadx')}catch(e){}
+  ADXON=false;ADXS=null;try{localStorage.removeItem('tgadx')}catch(e){}   /* removeItem — на случай старой записи от версии до fixed40 */
   try{$('#adm').hidden=true}catch(e){}
-  adxUi();if(!silent)say('Режим администратора отключён');
+  adxUi();   /* fixed40: без уведомления (параметр silent оставлен для совместимости) */
 }
 /* после каждого чтения чата: отзыв, смена пользователя */
 function adxSync(){
   if(!ADXON)return;
-  const a=ld('tgadx',null);
+  const a=ADXS;
   if(!a||adxTrue()||a.u!==(S.guestUser||'')){adxOff(true);return}
   if(ADXR.some(r=>r.k==='rev'&&(r.dv==='*'||r.dv===a.dv)&&r.v>=a.t))adxOff(false);
 }
@@ -125,5 +129,6 @@ $('#q').addEventListener('keydown',async e=>{
   const q=$('#q');
   if(await adxTry(q.value)){q.value='';try{q.dispatchEvent(new Event('input'))}catch(x){}try{closeDrawer()}catch(x){}}
 });
-if(ld('tgadx',null))ADXON=true;   /* режим, включённый на этом устройстве раньше (проверка отзыва — после чтения чата, adxSync) */
+/* fixed40: режим НЕ восстанавливается после перезапуска — старую сохранённую запись (если осталась) просто удаляем */
+try{localStorage.removeItem('tgadx')}catch(e){}
 addCss('adx',`.adxr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid rgba(46,230,203,.14)}.adxr:first-of-type{border-top:0}.adxr b{display:block;font-size:15px}.adxr span{display:block;margin-top:2px;font-size:12.5px;color:#8fb5ae}.adxr.off{opacity:.55}.adxr button{flex:none;padding:7px 12px;border-radius:99px;font-size:13px}`);
