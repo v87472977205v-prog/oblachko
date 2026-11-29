@@ -161,19 +161,22 @@ function galObserve(){
   GAL.io=new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;GAL.io.unobserve(e.target);GAL.q.push(e.target)}galPump()},{root:sc,rootMargin:'300px'});
   sc.querySelectorAll('[data-gth]').forEach(el=>{const f=GAL.map.get(+el.dataset.gth);if(f&&GAL.th.has(f.id)){el.innerHTML=`<img alt="" src="${GAL.th.get(f.id)}">`;el.classList.add('ok')}else GAL.io.observe(el)});
 }
-/* маленькая копия фото (≈360 px) → JPEG-байты */
-async function galMk(u){
-  const blob=await(await fetch(u)).blob();
+/* маленькая копия фото (≈360 px) → JPEG-байты. Источник — Blob/File (galMkB) или blob-URL (galMk) */
+async function galMkB(blob){
   let bmp=null;
   try{bmp=await createImageBitmap(blob,{resizeWidth:360,resizeQuality:'medium'})}catch(e){}
-  let w,h,src;
+  let w,h,src,tu=null;
   if(bmp){w=bmp.width;h=bmp.height;src=bmp}
-  else{const im=new Image();im.src=u;await im.decode();const k=Math.min(1,360/im.naturalWidth);w=Math.max(1,Math.round(im.naturalWidth*k));h=Math.max(1,Math.round(im.naturalHeight*k));src=im}
+  else{tu=URL.createObjectURL(blob);try{const im=new Image();im.src=tu;await im.decode();const k=Math.min(1,360/im.naturalWidth);w=Math.max(1,Math.round(im.naturalWidth*k));h=Math.max(1,Math.round(im.naturalHeight*k));src=im;
+    const cv0=document.createElement('canvas');cv0.width=w;cv0.height=h;cv0.getContext('2d').drawImage(src,0,0,w,h);
+    const o0=await new Promise((ok,no)=>cv0.toBlob(b=>b?ok(b):no(new Error('toBlob')),'image/jpeg',0.72));
+    return new Uint8Array(await o0.arrayBuffer())}finally{URL.revokeObjectURL(tu)}}
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(src,0,0,w,h);
   if(bmp&&bmp.close)bmp.close();
   const out=await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('toBlob')),'image/jpeg',0.72));
   return new Uint8Array(await out.arrayBuffer());
 }
+const galMk=async u=>galMkB(await(await fetch(u)).blob());
 /* сохранённые на телефоне превью: следующие открытия галереи — мгновенно, без скачивания фото.
    Для зашифрованных файлов превью лежит в зашифрованном виде (ключ репозитория), для остальных — как есть. */
 let _gdb=null;
@@ -186,9 +189,9 @@ const gthPut=(k,v)=>gdb().then(db=>new Promise((ok,no)=>{const tx=db.transaction
 const galImg=t=>`<img alt="" src="${t}">`;
 async function galLoad(f){
   if(!galIsImg(f)){const u=await urlOf(f);return thumb(f,u)}
-  const k=f.id+':'+f.size,key=f.enc?KEYS[f.repo]:null;
+  const k=String(f.id),key=f.enc?KEYS[f.repo]:null;   /* ключ — номер сообщения (так же пишет galThumbUp при загрузке); старый ключ id:размер читаем как запасной */
   try{
-    const rec=await gthGet(k);
+    const rec=(await gthGet(k))||(await gthGet(f.id+':'+f.size));
     if(rec&&(!rec.e||key)){
       const d=rec.e?await aesD(key,rec.d):rec.d,t=URL.createObjectURL(new Blob([d],{type:'image/jpeg'}));
       GAL.th.set(f.id,t);return galImg(t);
@@ -200,6 +203,37 @@ async function galLoad(f){
   const t=URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}));GAL.th.set(f.id,t);
   try{gthPut(k,f.enc?(key?{e:1,d:await aesE(key,bytes)}:null):{e:0,d:bytes}).catch(()=>{})}catch(e){}
   return galImg(t);
+}
+/* ===== fixed38: превью СРАЗУ ПРИ ЗАГРУЗКЕ =====
+   Вызывается из защищённого ядро-19-загрузка-ЗАЩИЩЕНО.js (одна добавленная строка в runJob, помечена «ДОБАВЛЕНО В fixed38»).
+   Получает File (f), запись загруженного файла (en, там en.id — номер сообщения) и элемент очереди (it: it.repo, it.enc).
+   В фоне, ПО ОДНОМУ, делает превью из файла (он уже в памяти телефона — скачивать ничего не нужно) и кладёт в тот же IndexedDB,
+   откуда галерея берёт превью (galLoad). Для зашифрованных файлов — в зашифрованном виде.
+   Ошибки глотаются: на загрузку это влиять не должно. Если что-то пошло не так — удалить вызов из ядро-19 (см. документацию). */
+const GTU={q:[],run:false};
+function galThumbUp(f,en,it){
+  try{
+    if(!f||!en||!en.id)return;
+    const t=(f.type||'').toLowerCase(),nm=(f.name||'').toLowerCase();
+    if(!(t.startsWith('image/')||/\.(jpe?g|png|webp|gif|bmp)$/.test(nm)))return;
+    GTU.q.push({f,id:en.id,repo:(it&&it.repo)||en.repo||'',enc:!!((it&&it.enc)||en.enc)});
+    galThumbRun();
+  }catch(e){}
+}
+async function galThumbRun(){
+  if(GTU.run)return;GTU.run=true;
+  try{
+    while(GTU.q.length){
+      const j=GTU.q.shift();
+      try{
+        const key=j.enc?KEYS[j.repo]:null;
+        if(j.enc&&!key)continue;
+        const bytes=await galMkB(j.f);
+        await gthPut(String(j.id),j.enc?{e:1,d:await aesE(key,bytes)}:{e:0,d:bytes});
+      }catch(e){}
+      await sleep(250);   /* пауза: не грузим телефон во время отправки файлов */
+    }
+  }finally{GTU.run=false}
 }
 const GAL_BIG=15e6;   /* тяжёлые фото (>15 МБ) грузим в последнюю очередь, когда лёгкие уже готовы */
 function galPump(){
