@@ -1,7 +1,7 @@
 /* ===== ФАЙЛ расширение-пакетная-загрузка.js =====
    «Пакетная загрузка»: если выбрано много файлов (например 1002 фото), они режутся на пачки
-   по BATCH_SIZE штук и подаются в штатную очередь загрузки ПО ОДНОЙ пачке: следующая пачка
-   стартует, когда предыдущая полностью закончилась.
+   по BATCH_SIZE штук и подаются в штатную очередь загрузки. Следующая пачка ПОДКЛАДЫВАЕТСЯ В ОЧЕРЕДЬ, пока
+   предыдущая ещё грузится (когда в очереди осталось ≤ TOPUP файлов), поэтому пауз между пачками нет.
 
    Защищённый код загрузки (ядро-19-загрузка-ЗАЩИЩЕНО.js, ядро-02) НЕ изменялся: расширение
    только вызывает его функцию enqueue() несколько раз (по пачке) и ждёт, пока U.on станет false.
@@ -13,15 +13,22 @@
    Размер пачки: по умолчанию 50. Поменять можно в консоли браузера/в коде: localStorage.tgbatch = '100'.
    Нужно из других файлов: enqueue, U, ulog, say, upPaint, roDeny, forceEnc, R, err, sleep, $. */
 (()=>{
-  const DEF=50,MIN=5,MAX=300;
+  const DEF=50,MIN=5,MAX=300,TOPUP=15;
   const size=()=>{let n=DEF;try{n=parseInt(localStorage.getItem('tgbatch'),10)||DEF}catch(e){}return Math.max(MIN,Math.min(MAX,n))};
-  const B={on:false,stop:false,k:0,of:0,done:0,total:0};
+  const B={on:false,stop:false,k:0,of:0,total:0,base:0,prep:false};
 
   /* кнопка «Отмена» в штатной панели загрузки: останавливаем и подачу следующих пачек */
   try{$('#upx').addEventListener('click',()=>{if(B.on){B.stop=true;ulog('Пакетная загрузка: остановлена, следующие пачки не пойдут')}})}catch(e){}
 
-  /* к строке «N из M» в панели загрузки добавляем номер пачки и общий счётчик.
-     upPaint — обычная функция; штатный код вызывает её по имени, поэтому обёртка подхватывается. */
+  /* показываем панель сразу, пока штатная загрузка ещё готовится (проверка канала, номер загрузки: до ~10 с) */
+  const showPrep=on=>{
+    try{
+      const up=$('#up');if(!up)return;
+      if(on&&!U.on){up.hidden=false;$('#upb').classList.add('ind');$('#upi').style.width='0%';$('#upn').textContent='Подготовка к загрузке…';$('#upc').textContent='файлов: '+B.total+' · старт займёт несколько секунд'}
+    }catch(e){}
+  };
+
+  /* к строке «N из M» добавляем номер пачки и общий счётчик */
   const _up=upPaint;
   upPaint=function(){
     _up.apply(this,arguments);
@@ -29,37 +36,41 @@
       if(!B.on||!U.on)return;
       const c=$('#upc');if(!c)return;
       const act=U.jobs?U.jobs.size:0,inb=Math.min(U.fin+act,U.n);
-      c.textContent=`пачка ${B.k} из ${B.of} · всего ${Math.min(B.done+inb,B.total)} из ${B.total}`;
+      c.textContent=`пачка ${B.k} из ${B.of} · всего ${Math.min(B.base+inb,B.total)} из ${B.total}`;
     }catch(e){}
   };
 
   const waitIdle=async()=>{while(U.on)await sleep(600)};
+  /* ждём, пока очередь почти опустеет (или загрузка вообще не идёт) — тогда подкладываем следующую пачку */
+  const waitRoom=async()=>{while(U.on&&UQ.length>TOPUP&&!B.stop)await sleep(500)};
 
   async function runBatches(fs){
     const N=size(),parts=[];
     for(let i=0;i<fs.length;i+=N)parts.push(fs.slice(i,i+N));
-    Object.assign(B,{on:true,stop:false,k:0,of:parts.length,done:0,total:fs.length});
+    Object.assign(B,{on:true,stop:false,k:0,of:parts.length,total:fs.length,base:0});
     ulog(`Пакетная загрузка: файлов ${fs.length}, пачек ${parts.length} по ${N}`);
-    let sent=0;
+    say(`Готовлю загрузку: файлов ${fs.length}. Старт может занять несколько секунд`);
+    showPrep(true);
+    let started=false;
     try{
       for(let i=0;i<parts.length&&!B.stop;i++){
         B.k=i+1;
-        if(U.on)await waitIdle();            /* вдруг идёт другая загрузка — ждём её конца */
+        await waitRoom();
         if(B.stop)break;
-        const t=Date.now();
-        ulog(`Пакетная загрузка: пачка ${B.k} из ${B.of} (${parts[i].length} шт.)`);
+        const t=Date.now(),idle=!U.on;
+        if(idle&&started)B.base+=U.fin;      /* прошлая очередь закончилась: запоминаем, сколько в ней сделано */
+        ulog(`Пакетная загрузка: пачка ${B.k} из ${B.of} (${parts[i].length} шт.)`+(idle?'':' — подкладываю в идущую очередь'));
+        if(idle)showPrep(true);
         await enqueue(parts[i]);
-        /* enqueue сразу выходит, если нет доступа / отменён пароль шифрования — тогда дальше не идём */
         if(!U.on&&(!U.t0||U.t0<t)){ulog('Пакетная загрузка: пачка не стартовала, останавливаюсь');B.stop=true;break}
-        await waitIdle();
-        sent+=parts[i].length;B.done=sent;
-        if(i<parts.length-1&&!B.stop)await sleep(1500);   /* короткая пауза между пачками */
+        started=true;
       }
+      await waitIdle();
     }catch(x){ulog('Пакетная загрузка: сбой — '+err(x));say('Пакетная загрузка прервалась: '+err(x),1)}
     const stopped=B.stop;
     B.on=false;
-    ulog(stopped?`Пакетная загрузка остановлена. Обработано пачек: ${B.k} из ${B.of}`:`Пакетная загрузка завершена: пачек ${B.of}, файлов ${fs.length}`);
-    if(!stopped)say(`Все пачки обработаны: файлов выбрано — ${fs.length}`);
+    ulog(stopped?`Пакетная загрузка остановлена. Подано пачек: ${B.k} из ${B.of}`:`Пакетная загрузка завершена: пачек ${B.of}, файлов ${fs.length}`);
+    if(!U.on){try{$('#up').hidden=true}catch(e){}}
   }
 
   /* тот же порядок проверок, что в ядро-20 (доступ, шифрование), но потом — по пачкам */
