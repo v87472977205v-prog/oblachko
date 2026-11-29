@@ -3,9 +3,12 @@
    Расширение «Галерея»: фото и видео из облака одной лентой, как в галерее телефона.
    • Вкладка «Фото» — фото и видео вместе, от новых к старым, заголовки по месяцам, сетка 3/4/5 в ряд.
    • Вкладка «Альбомы» — автоальбомы «Фото» и «Видео» и свои альбомы (создать, переименовать, удалить).
-     Зажмите снимок — режим выбора: «В альбом» (в альбоме — «Убрать из альбома»). Альбомы хранятся на устройстве (ключ tggalalb).
+     Зажмите снимок — режим выбора: «В альбом» (в альбоме — «Убрать из альбома»).
    • Шестерёнка справа вверху → «Откуда смотреть»: то же дерево, что в «Твоей волне» (репозиторий → папки с галочками).
-     Запароленные места открываются паролем/отпечатком. Выбор запоминается (ключ tggal) и применяется при следующем открытии.
+     Запароленные места открываются паролем/отпечатком. Выбор запоминается сразу при каждой галочке и применяется при следующем открытии.
+   • Синхронизация между устройствами одного пользователя: альбомы и выбор «Откуда смотреть» хранятся в скрытой записи (заметка вида k:'g', id 'gal')
+     по тому же механизму, что журнал тренировок; локальная копия — ключ tggalalb. Слияние по времени правки каждого альбома, удаление — «надгробием».
+     Размер сетки и порядок — только на устройстве (ключ tggal).
    • При каждом входе в галерею спрашивается пароль (или отпечаток) тех репозиториев/папок, откуда она показывает файлы.
    Использует из ядра и расширение-твоя-волна.js: files, urlOf, thumb, showAt, unlock, checkLock, lockOf, kpKids, shTreeSvg.
    Файлы приложения не меняет. Порядок загрузки — в модули.js: после расширение-твоя-волна.js и ДО ядро-23-выход-назад.js.
@@ -59,16 +62,72 @@ addCss('gal',`
   #gal .gsh .gr{display:flex;align-items:center;gap:12px;width:100%;padding:13px 6px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font-size:15.5px;text-align:left}
   #gal .gsh .gr .i{width:22px;height:22px;color:var(--acc);flex:none}
   #gal .gsh .gr em{margin-left:auto;font-style:normal;color:var(--mute);font-size:13px}
-  #gal .gpk{display:flex;flex-direction:column;gap:12px;padding:12px 14px}
+  #gal .gpk{display:flex;flex-direction:column;gap:12px;padding:6px 14px 14px}
+  #gal .gft{flex:none;display:flex;gap:10px;padding:10px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+  #gal .gft:empty{display:none}
+  #gal .gft .swb{flex:1;width:auto}
+  #gal .gsum{display:flex;flex-direction:column;gap:6px}
+  #gal .gsum div{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border:1.5px solid var(--gbd);background:linear-gradient(160deg,var(--gdk),var(--gdk2));font-size:14px;word-break:break-word}
+  #gal .gsum .i{width:18px;height:18px;color:var(--acc);flex:none}
 `);
 const galMe=()=>{try{return S.guestUser||''}catch(e){return''}};
 const galCfg=(()=>{const d=ld('tggal',null);return d&&d.u===galMe()?d:{}})();
-const GAL={on:false,v:'main',tab:'photos',al:null,src:Array.isArray(galCfg.src)?galCfg.src:[],c:galCfg.c||3,rev:!!galCfg.rev,sel:null,menu:false,sheet:false,sig:'',lp:0,map:new Map(),ids:[],q:[],act:0,io:null,busy:0};
+/* данные галереи: a — альбомы {id,n,ids,t}, x — удалённые альбомы {id:время}, s — «Откуда смотреть», su — время его правки */
+const galD=()=>{const d=ld('tggalalb',null);if(!d||d.u!==galMe())return{a:[],x:{},s:null,su:0};return JSON.parse(JSON.stringify({a:d.a||d.l||[],x:d.x||{},s:d.s||null,su:d.su||0}))};
+const galDSave=d=>sv('tggalalb',{u:galMe(),a:d.a,x:d.x,s:d.s,su:d.su});
+const galDSet=d=>{galDSave(d);galPushSoon()};
+const GAL={on:false,v:'main',tab:'photos',al:null,src:galD().s||[],c:galCfg.c||3,rev:!!galCfg.rev,sel:null,menu:false,sheet:false,sig:'',lp:0,map:new Map(),ids:[],q:[],act:0,io:null,busy:0,rec:null,rt:0,sy:0,pt:0};
 const GP={r:null,open:new Set(),tmp:[]};
-const galSave=()=>sv('tggal',{u:galMe(),src:GAL.src,c:GAL.c,rev:GAL.rev});
-const galAlb=()=>{const d=ld('tggalalb',null);return d&&d.u===galMe()&&Array.isArray(d.l)?d.l:[]};
-const galAlbSet=l=>sv('tggalalb',{u:galMe(),l});
+const galSave=()=>sv('tggal',{u:galMe(),c:GAL.c,rev:GAL.rev});
+const galAlb=()=>galD().a;
+function galAlbSet(l){
+  const d=galD(),old=new Map(d.a.map(a=>[a.id,JSON.stringify([a.n,a.ids])])),now=Date.now(),ids=new Set(l.map(a=>a.id));
+  for(const a of l)if(old.get(a.id)!==JSON.stringify([a.n,a.ids]))a.t=now;
+  for(const a of d.a)if(!ids.has(a.id))d.x[a.id]=now;
+  d.a=l;galDSet(d);
+}
+function galSrcSet(arr){GAL.src=arr.map(x=>({r:x.r,p:x.p}));const d=galD();d.s=GAL.src;d.su=Date.now();galDSet(d)}
 const galUid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+/* ---------- синхронизация между устройствами (через скрытую запись в облаке, как у журнала тренировок) ---------- */
+function galMerge(L,R){
+  const ids=new Set([...L.a.map(a=>a.id),...R.a.map(a=>a.id),...Object.keys(L.x),...Object.keys(R.x)]),a=[],x={};
+  for(const id of ids){
+    const la=L.a.find(q=>q.id===id),ra=R.a.find(q=>q.id===id),tx=Math.max(L.x[id]||0,R.x[id]||0);
+    const best=(la&&ra)?((ra.t||0)>(la.t||0)?ra:la):(la||ra);
+    if(best&&(best.t||0)>=tx)a.push(best);else if(tx)x[id]=tx;
+  }
+  const useR=(R.su||0)>(L.su||0);
+  return{a,x,s:useR?R.s:L.s,su:Math.max(L.su||0,R.su||0)};
+}
+const galNorm=d=>JSON.stringify({a:d.a.slice().sort((p,q)=>p.id<q.id?-1:1),x:d.x,s:d.s,su:d.su});
+const galParse=b=>{try{const o=JSON.parse(b);return{a:Array.isArray(o.a)?o.a:[],x:o.x||{},s:o.s||null,su:o.su||0}}catch(e){return null}};
+async function galPushNow(){
+  let n=GAL.rec;const d=galD();
+  if(!n){const t=Date.now();n={id:'gal',t:'',b:'',c:[],k:'g',p:0,cr:t,up:t};GAL.rec=n}
+  n.b=JSON.stringify({a:d.a,x:d.x,s:d.s,su:d.su});n.up=Date.now();
+  for(let i=0;i<3;i++){
+    const w=typeof FLOODT!=='undefined'?Math.max(FLOODT-Date.now(),0):0;if(w)await new Promise(r=>setTimeout(r,w));
+    try{if(await ntPush(n))return true}catch(e){}
+  }
+  return false;
+}
+async function galSyncIn(force){
+  if(GAL.sy||typeof ntPush!=='function'||typeof ntMine!=='function')return;
+  try{if(OFFLINE||!client)return}catch(e){return}
+  GAL.sy=1;
+  try{
+    if(await ntKeyGet()===undefined)return;
+    if(Date.now()-GAL.rt>(force?8000:45000)){GAL.rt=Date.now();await refresh()}
+    const rec=(await ntMine()).find(n=>n.k==='g'&&n.id==='gal');
+    GAL.rec=rec||null;
+    const R=rec?galParse(rec.b):null,L=galD(),M=R?galMerge(L,R):L;
+    const changed=galNorm(M)!==galNorm(L);
+    if(changed){galDSave(M);if(GAL.v!=='pick')GAL.src=M.s||[]}
+    if(!R||galNorm(M)!==galNorm(R))await galPushNow();
+    if(changed&&GAL.on&&GAL.v==='main'&&!GAL.sel&&$('#vw').hidden)galDraw();
+  }catch(e){}finally{GAL.sy=0}
+}
+function galPushSoon(){clearTimeout(GAL.pt);GAL.pt=setTimeout(()=>galSyncIn(true),1500)}
 const GAL_MON=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
 const galIsImg=f=>(f.mime||'').startsWith('image/'),galIsVid=f=>(f.mime||'').startsWith('video/');
 const galCovers=f=>GAL.src.length?GAL.src.some(x=>x.r===f.repo&&(x.p===''||inTree(f.path,x.p))):true;
@@ -129,7 +188,7 @@ function galDraw(){
   const root=$('#gal');if(!root)return;
   if(GAL.v==='pick')return galPickDraw();
   const all=files.filter(galOk).sort(galNewest);
-  GAL.sig=all.map(f=>f.id).join();
+  GAL.sig=all.map(f=>f.id).join();$('#galft').innerHTML='';
   GAL.map=new Map(all.map(f=>[f.id,f]));
   const auto=GAL.al&&GAL.al.indexOf('auto:')===0,alb=GAL.al&&!auto?galAlb().find(a=>a.id===GAL.al):null;
   if(GAL.al&&!auto&&!alb)GAL.al=null;
@@ -188,10 +247,13 @@ function galCounts(r){
 }
 function galPickDraw(){
   const inRepo=GP.r!==null;
-  $('#galhd').innerHTML='';$('#galtabs').innerHTML='';$('#gal').classList.remove('sm');
-  let h=`<div class="gpk"><div class="swtop"><button class="swb ghost" data-gpback>${icon('back')}${inRepo?'Дерево':'Назад'}</button><button class="swb acc" data-gpdone>Готово${GP.tmp.length?' · '+GP.tmp.length:''}</button></div>`;
+  $('#galhd').innerHTML=`<button class="gb" data-gpback aria-label="Назад">${icon('back')}</button><div class="gt1"><b>Откуда смотреть</b><span>${GP.tmp.length?'Выбрано мест: '+GP.tmp.length:'Ничего не выбрано — покажу всё'}</span></div>`;
+  $('#galtabs').innerHTML='';$('#gal').classList.remove('sm');
+  $('#galft').innerHTML=`<button class="swb ghost" data-gpback>${icon('back')}${inRepo?'К дереву':'Назад'}</button><button class="swb acc" data-gpdone>Готово${GP.tmp.length?' · '+GP.tmp.length:''}</button>`;
+  let h=`<div class="gpk">`;
   if(!inRepo){
-    h+=`<div class="swh2">Откуда смотреть</div>${shTreeSvg('data-gprepo',r=>GP.tmp.some(x=>x.r===r))}<div class="swn2">${GP.tmp.length?'Выбрано мест: '+GP.tmp.length+'.':'Ничего не выбрано — галерея покажет всё.'} Нажмите на репозиторий, чтобы выбрать папки.</div>`;
+    h+=`${shTreeSvg('data-gprepo',r=>GP.tmp.some(x=>x.r===r))}<div class="swn2">Нажмите на репозиторий, чтобы выбрать папки. Выбор сохраняется сразу.</div>`;
+    if(GP.tmp.length)h+=`<div class="gsum">${GP.tmp.map(x=>`<div>${icon('check')}<span>${esc(kpName(x.r,x.p))}</span></div>`).join('')}</div>`;
   }else{
     const r=GP.r,cnt=galCounts(r),tot=cnt.get('')||0;
     h+=`<div class="swh2">${esc(r||'Облако')}</div>`;
@@ -221,20 +283,20 @@ async function gpEnter(r){
   GP.r=r;GP.open=new Set();galPickDraw();
 }
 async function gpToggle(r,p){
-  if(gpExact(r,p)){GP.tmp=GP.tmp.filter(x=>!(x.r===r&&x.p===p));galPickDraw();return}
+  if(gpExact(r,p)){GP.tmp=GP.tmp.filter(x=>!(x.r===r&&x.p===p));galSrcSet(GP.tmp);galPickDraw();return}
   if(gpCovered(r,p)){say('Эта папка уже входит в выбранную выше');return}
   try{if(isLocked(r,p)&&!await unlock(r,p))return}catch(x){say(err(x),1);return}
   GP.tmp=GP.tmp.filter(x=>!(x.r===r&&(p===''||inTree(x.p,p))));
-  GP.tmp.push({r,p});galPickDraw();
+  GP.tmp.push({r,p});galSrcSet(GP.tmp);galPickDraw();
 }
 function galPickOpen(){
   GAL.menu=false;GAL.v='pick';GP.r=null;GP.open=new Set();GP.tmp=GAL.src.map(x=>({...x}));galPickDraw();
 }
-function galPickDone(){GAL.src=GP.tmp.map(x=>({...x}));galSave();GAL.v='main';GAL.tab='photos';GAL.al=null;GAL.sel=null;galDraw()}
+function galPickDone(){GAL.v='main';GAL.tab='photos';GAL.al=null;GAL.sel=null;galDraw()}
 /* ---------- альбомы ---------- */
 async function galNewAlbum(ids){
   const n=String(await uiPrompt('Название альбома','')||'').replace(/\s+/g,' ').trim().slice(0,60);if(!n)return null;
-  const l=galAlb(),a={id:galUid(),n,ids:[...new Set(ids||[])]};l.push(a);galAlbSet(l);return a;
+  const l=galAlb(),a={id:galUid(),n,ids:[...new Set(ids||[])],t:Date.now()};l.push(a);galAlbSet(l);return a;
 }
 function galSheetClose(){GAL.sheet=false;const s=$('#gal .gsh');if(s)s.remove()}
 function galSheet(){
@@ -263,7 +325,7 @@ async function openGallery(){
   let root=$('#gal');
   if(!root){
     root=document.createElement('div');root.id='gal';
-    root.innerHTML='<div class="gh" id="galhd"></div><div id="galtabs"></div><div class="gs" id="galsc"></div>';
+    root.innerHTML='<div class="gh" id="galhd"></div><div id="galtabs"></div><div class="gs" id="galsc"></div><div class="gft" id="galft"></div>';
     document.body.appendChild(root);
     galBind(root);
   }
@@ -271,6 +333,7 @@ async function openGallery(){
   GAL.v='main';GAL.al=null;GAL.sel=null;GAL.menu=false;GAL.sheet=false;
   root.hidden=false;GAL.on=true;
   galDraw();
+  galSyncIn(true);
   try{if(files.some(f=>f.enc&&!f.dec&&KEYS[f.repo]))decAll().then(()=>{if(GAL.on&&GAL.v==='main')galDraw()},()=>{})}catch(e){}
 }
 function galBind(root){
@@ -311,7 +374,7 @@ function galBind(root){
     const gm=d('data-gm');if(gm){
       const k=gm.dataset.gm;GAL.menu=false;
       if(k==='src'){galPickOpen();return}
-      if(k==='all'){GAL.src=[];galSave();galDraw();return}
+      if(k==='all'){galSrcSet([]);galDraw();return}
       const l=galAlb(),a=l.find(x=>x.id===GAL.al);
       if(k==='ren'&&a){const n=String(await uiPrompt('Название альбома',a.n)||'').replace(/\s+/g,' ').trim().slice(0,60);if(n){a.n=n;galAlbSet(l)}galDraw();return}
       if(k==='del'&&a){if(confirm('Удалить альбом «'+a.n+'»? Фото и видео останутся в облаке.')){galAlbSet(l.filter(x=>x!==a));GAL.al=null;GAL.tab='albums'}galDraw();return}
