@@ -76,7 +76,7 @@ const galCfg=(()=>{const d=ld('tggal',null);return d&&d.u===galMe()?d:{}})();
 const galD=()=>{const d=ld('tggalalb',null);if(!d||d.u!==galMe())return{a:[],x:{},s:null,su:0};return JSON.parse(JSON.stringify({a:d.a||d.l||[],x:d.x||{},s:d.s||null,su:d.su||0}))};
 const galDSave=d=>sv('tggalalb',{u:galMe(),a:d.a,x:d.x,s:d.s,su:d.su});
 const galDSet=d=>{galDSave(d);galPushSoon()};
-const GAL={on:false,v:'main',tab:'photos',al:null,src:galD().s||[],c:galCfg.c||3,rev:!!galCfg.rev,sel:null,menu:false,sheet:false,sig:'',lp:0,map:new Map(),th:new Map(),ids:[],q:[],act:0,io:null,busy:0,rec:null,rt:0,sy:0,pt:0};
+const GAL={on:false,v:'main',tab:'photos',al:null,src:galD().s||[],c:galCfg.c||3,rev:!!galCfg.rev,sel:null,menu:false,sheet:false,sig:'',lp:0,map:new Map(),th:new Map(),ids:[],q:[],qb:[],act:0,io:null,busy:0,rec:null,rt:0,sy:0,pt:0};
 const GP={r:null,open:new Set(),tmp:[]};
 const galSave=()=>sv('tggal',{u:galMe(),c:GAL.c,rev:GAL.rev});
 const galAlb=()=>galD().a;
@@ -140,7 +140,7 @@ function galOk(f){
   return galCovers(f);
 }
 const galNewest=(a,b)=>(b.date-a.date)||(b.id-a.id);
-const galTh=f=>(galIsImg(f)&&f.size<=40e6)||(galIsVid(f)&&f.size<=25e6);   /* фото до 40 МБ: превью делаем уменьшенной копией (раньше >8 МБ плитка оставалась пустой с подписью JPG) */
+const galTh=f=>(galIsImg(f)&&f.size<=150e6)||(galIsVid(f)&&f.size<=25e6);   /* фото до 150 МБ: превью делаем уменьшенной копией (раньше >8 МБ плитка оставалась пустой с подписью JPG) */
 /* ---------- вход: пароль / отпечаток каждый раз ---------- */
 function galLocksOf(r,p){const out=[];let a='';const ch=[''];for(const sg of p?p.split('/'):[]){a=a?a+'/'+sg:sg;ch.push(a)}for(const q of ch){const l=lockOf(r,q);if(l)out.push(l)}return out}
 async function galAuth(){
@@ -156,12 +156,12 @@ async function galAuth(){
 /* ---------- миниатюры: по 3 штуки сразу ---------- */
 function galObserve(){
   const sc=$('#galsc');if(!sc)return;
-  if(GAL.io)GAL.io.disconnect();GAL.q=[];
+  if(GAL.io)GAL.io.disconnect();GAL.q=[];GAL.qb=[];
   sc.querySelectorAll('[data-gnoth]').forEach(e=>e.classList.add('ok'));
   GAL.io=new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;GAL.io.unobserve(e.target);GAL.q.push(e.target)}galPump()},{root:sc,rootMargin:'300px'});
   sc.querySelectorAll('[data-gth]').forEach(el=>{const f=GAL.map.get(+el.dataset.gth);if(f&&GAL.th.has(f.id)){el.innerHTML=`<img alt="" src="${GAL.th.get(f.id)}">`;el.classList.add('ok')}else GAL.io.observe(el)});
 }
-/* маленькая копия фото (≈360 px): лёгкая, не вытесняется из кэша больших файлов и не «чернеет» после выхода из просмотра */
+/* маленькая копия фото (≈360 px) → JPEG-байты */
 async function galMk(u){
   const blob=await(await fetch(u)).blob();
   let bmp=null;
@@ -172,28 +172,49 @@ async function galMk(u){
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(src,0,0,w,h);
   if(bmp&&bmp.close)bmp.close();
   const out=await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('toBlob')),'image/jpeg',0.72));
-  return URL.createObjectURL(out);
+  return new Uint8Array(await out.arrayBuffer());
 }
+/* сохранённые на телефоне превью: следующие открытия галереи — мгновенно, без скачивания фото.
+   Для зашифрованных файлов превью лежит в зашифрованном виде (ключ репозитория), для остальных — как есть. */
+let _gdb=null;
+const gdb=()=>_gdb||(_gdb=new Promise((ok,no)=>{
+  const tm=setTimeout(()=>{_gdb=null;no(new Error('IndexedDB не отвечает'))},4000);
+  try{const r=indexedDB.open('oblachko-gth',1);r.onupgradeneeded=()=>r.result.createObjectStore('t');r.onsuccess=()=>{clearTimeout(tm);ok(r.result)};r.onerror=()=>{clearTimeout(tm);_gdb=null;no(r.error)}}catch(e){clearTimeout(tm);_gdb=null;no(e)}
+}));
+const gthGet=k=>gdb().then(db=>new Promise((ok,no)=>{const q=db.transaction('t').objectStore('t').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>no(q.error)}));
+const gthPut=(k,v)=>gdb().then(db=>new Promise((ok,no)=>{const tx=db.transaction('t','readwrite');tx.objectStore('t').put(v,k);tx.oncomplete=()=>ok();tx.onerror=()=>no(tx.error)}));
+const galImg=t=>`<img alt="" src="${t}">`;
+async function galLoad(f){
+  if(!galIsImg(f)){const u=await urlOf(f);return thumb(f,u)}
+  const k=f.id+':'+f.size,key=f.enc?KEYS[f.repo]:null;
+  try{
+    const rec=await gthGet(k);
+    if(rec&&(!rec.e||key)){
+      const d=rec.e?await aesD(key,rec.d):rec.d,t=URL.createObjectURL(new Blob([d],{type:'image/jpeg'}));
+      GAL.th.set(f.id,t);return galImg(t);
+    }
+  }catch(e){}
+  const u=await urlOf(f);
+  let bytes;
+  try{bytes=await galMk(u)}catch(e){if(f.size<=8e6)return thumb(f,u);throw e}
+  const t=URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}));GAL.th.set(f.id,t);
+  try{gthPut(k,f.enc?(key?{e:1,d:await aesE(key,bytes)}:null):{e:0,d:bytes}).catch(()=>{})}catch(e){}
+  return galImg(t);
+}
+const GAL_BIG=15e6;   /* тяжёлые фото (>15 МБ) грузим в последнюю очередь, когда лёгкие уже готовы */
 function galPump(){
   const sc=$('#galsc');
-  while(GAL.act<3&&GAL.q.length){
-    const el=GAL.q.pop();   /* сначала самые свежие (то, что на экране сейчас), а не то, что пролистали раньше */
+  while(GAL.act<3&&(GAL.q.length||GAL.qb.length)){
+    const fromBig=!GAL.q.length,el=fromBig?GAL.qb.pop():GAL.q.pop();   /* сначала самые свежие (видимые сейчас) */
     if(!el.isConnected)continue;
     if(U.on||loadingTrack){const e=el;setTimeout(()=>{if(e.isConnected&&GAL.io)GAL.io.observe(e)},4000);continue}
     const f=GAL.map.get(+el.dataset.gth);if(!f)continue;
     if(sc){const r=el.getBoundingClientRect(),b=sc.getBoundingClientRect();if(r.bottom<b.top-600||r.top>b.bottom+600){if(GAL.io)GAL.io.observe(el);continue}}
     const had=GAL.th.get(f.id);
-    if(had){el.innerHTML=`<img alt="" src="${had}">`;el.classList.add('ok');continue}
+    if(had){el.innerHTML=galImg(had);el.classList.add('ok');continue}
+    if(!fromBig&&f.size>GAL_BIG){GAL.qb.push(el);continue}
     GAL.act++;
-    urlOf(f).then(async u=>{
-      let h;
-      if(galIsImg(f)){
-        try{const t=await galMk(u);GAL.th.set(f.id,t);h=`<img alt="" src="${t}">`}
-        catch(e){if(f.size<=8e6)h=thumb(f,u);else throw e}
-      }else h=thumb(f,u);
-      if(el.isConnected)el.innerHTML=h;
-      el.classList.add('ok');
-    }).catch(x=>{
+    galLoad(f).then(h=>{if(el.isConnected)el.innerHTML=h;el.classList.add('ok')}).catch(x=>{
       /* при ошибке — до 3 повторов с паузой, потом запись в журнал */
       const n=(el._gt||0)+1;el._gt=n;
       if(n<=3&&el.isConnected)setTimeout(()=>{if(el.isConnected&&GAL.io)GAL.io.observe(el)},3000*n);
@@ -342,7 +363,7 @@ function galAddTo(a,ids){
   GAL.sel=null;galSheetClose();galDraw();
 }
 /* ---------- закрытие / «назад» ---------- */
-function galClose(){const r=$('#gal');if(r)r.hidden=true;GAL.on=false;GAL.sel=null;GAL.menu=false;galSheetClose();if(GAL.io){GAL.io.disconnect();GAL.io=null}GAL.q=[]}
+function galClose(){const r=$('#gal');if(r)r.hidden=true;GAL.on=false;GAL.sel=null;GAL.menu=false;galSheetClose();if(GAL.io){GAL.io.disconnect();GAL.io=null}GAL.q=[];GAL.qb=[]}
 function galBack(){
   if(GAL.sheet){galSheetClose();return}
   if(GAL.menu){GAL.menu=false;galMenuDraw();return}
