@@ -35,8 +35,7 @@
     try{
       if(!B.on||!U.on)return;
       const c=$('#upc');if(!c)return;
-      const act=U.jobs?U.jobs.size:0,inb=Math.min(U.fin+act,U.n);
-      c.textContent=`пачка ${B.k} из ${B.of} · всего ${Math.min(B.base+inb,B.total)} из ${B.total}`;
+      c.textContent=`готово ${Math.min(B.base+U.fin,B.total)} из ${B.total} · подано пачек ${B.k} из ${B.of}`;
     }catch(e){}
   };
 
@@ -54,12 +53,12 @@
     let started=false;
     try{
       for(let i=0;i<parts.length&&!B.stop;i++){
-        B.k=i+1;
         await waitRoom();
         if(B.stop)break;
+        B.k=i+1;                              /* номер пачки меняем, только когда она реально подана в очередь */
         const t=Date.now(),idle=!U.on;
         if(idle&&started)B.base+=U.fin;      /* прошлая очередь закончилась: запоминаем, сколько в ней сделано */
-        ulog(`Пакетная загрузка: пачка ${B.k} из ${B.of} (${parts[i].length} шт.)`+(idle?'':' — подкладываю в идущую очередь'));
+        ulog(`Пакетная загрузка: пачка ${B.k} из ${B.of} (${parts[i].length} шт.: ${parts[i][0].name} … ${parts[i][parts[i].length-1].name})`+(idle?'':' — подкладываю в идущую очередь'));
         if(idle)showPrep(true);
         await enqueue(parts[i]);
         if(!U.on&&(!U.t0||U.t0<t)){ulog('Пакетная загрузка: пачка не стартовала, останавливаюсь');B.stop=true;break}
