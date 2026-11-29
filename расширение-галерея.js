@@ -186,6 +186,66 @@ const gdb=()=>_gdb||(_gdb=new Promise((ok,no)=>{
 }));
 const gthGet=k=>gdb().then(db=>new Promise((ok,no)=>{const q=db.transaction('t').objectStore('t').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>no(q.error)}));
 const gthPut=(k,v)=>gdb().then(db=>new Promise((ok,no)=>{const tx=db.transaction('t','readwrite');tx.objectStore('t').put(v,k);tx.oncomplete=()=>ok();tx.onerror=()=>no(tx.error)}));
+/* ===== fixed39: БЫСТРОЕ ПРЕВЬЮ ИЗ НАЧАЛА ФАЙЛА (на любом устройстве) =====
+   Почти в каждом JPEG с телефона в самом начале (EXIF) лежит готовая миниатюра. Файлы зашифрованы кусками по 1 МБ,
+   поэтому для превью достаточно скачать и расшифровать ТОЛЬКО ПЕРВЫЙ кусок (≈1 МБ) вместо всего фото (10–40 МБ).
+   Используется готовая функция ядра cvHeadEnc (её же применяют обложки музыки). Незашифрованные файлы — galHeadPlain.
+   Если миниатюры в файле нет или что-то не вышло — работает прежний путь (скачивание целиком, galLoad ниже).
+   Минус: встроенная миниатюра небольшая (обычно ≈160 px), поэтому такие превью мягче, чем сделанные из целого фото. */
+function exifThumb(u){
+  if(!u||u.length<12||u[0]!==255||u[1]!==216)return null;
+  let p=2;
+  while(p+4<=u.length&&u[p]===255){
+    const mk=u[p+1];if(mk===217||mk===218)return null;
+    const L=(u[p+2]<<8)|u[p+3];if(L<2)return null;
+    if(mk===225&&u[p+4]===69&&u[p+5]===120&&u[p+6]===105&&u[p+7]===102&&u[p+8]===0&&u[p+9]===0){
+      const t=p+10,le=u[t]===73;if(!le&&u[t]!==77)return null;
+      const r16=o=>le?u[o]|(u[o+1]<<8):(u[o]<<8)|u[o+1],r32=o=>le?(u[o]|(u[o+1]<<8)|(u[o+2]<<16)|(u[o+3]*16777216)):(u[o]*16777216)+((u[o+1]<<16)|(u[o+2]<<8)|u[o+3]);
+      if(r16(t+2)!==42)return null;
+      const i0=t+r32(t+4);if(i0+2>u.length)return null;
+      const n0=r16(i0);let ori=1;
+      for(let i=0;i<n0;i++){const e=i0+2+i*12;if(e+12>u.length)return null;if(r16(e)===274)ori=r16(e+8)||1}
+      const nx=i0+2+n0*12;if(nx+4>u.length)return null;
+      const o1=r32(nx);if(!o1)return null;
+      const i1=t+o1;if(i1+2>u.length)return null;
+      const n1=r16(i1);let off=0,len=0;
+      for(let i=0;i<n1;i++){const e=i1+2+i*12;if(e+12>u.length)return null;const tg=r16(e);if(tg===513)off=r32(e+8);else if(tg===514)len=r32(e+8)}
+      if(!off||!len||len<100)return null;
+      const a=t+off,b=a+len;if(b>u.length||u[a]!==255||u[a+1]!==216)return null;
+      return{t:u.subarray(a,b),o:ori};
+    }
+    p+=2+L;
+  }
+  return null;
+}
+/* миниатюра из EXIF хранится «как снята»: поворачиваем по тегу Orientation и пересохраняем */
+async function galOrient(bytes,o){
+  if(!o||o===1)return bytes;
+  const bl=new Blob([bytes],{type:'image/jpeg'});
+  let bmp;try{bmp=await createImageBitmap(bl,{imageOrientation:'none'})}catch(e){bmp=await createImageBitmap(bl)}
+  const w=bmp.width,h=bmp.height,cv=document.createElement('canvas');
+  cv.width=o>4?h:w;cv.height=o>4?w:h;
+  const c=cv.getContext('2d'),T={2:[-1,0,0,1,w,0],3:[-1,0,0,-1,w,h],4:[1,0,0,-1,0,h],5:[0,1,1,0,0,0],6:[0,1,-1,0,h,0],7:[0,-1,-1,0,h,w],8:[0,-1,1,0,0,w]}[o];
+  if(T)c.transform(...T);
+  c.drawImage(bmp,0,0);if(bmp.close)bmp.close();
+  const out=await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('toBlob')),'image/jpeg',0.85));
+  return new Uint8Array(await out.arrayBuffer());
+}
+async function galHeadPlain(f){
+  const it=client.download(f.fid)[Symbol.asyncIterator]();let parts=[],n=0;
+  try{for(;;){const r=await stallP(it.next(),20000);if(r.done)break;parts.push(r.value);n+=r.value.length||r.value.byteLength||0;if(n>=1.2e6)break}}
+  finally{try{const q=it.return&&it.return();q&&q.catch&&q.catch(()=>{})}catch(e){}}
+  return new Blob(parts);
+}
+async function galFromExif(f){
+  if(!(/\.jpe?g$/i.test(f.name||'')||/jpeg/i.test(f.mime||'')))return null;
+  if(!client||!f.fid)return null;
+  const blob=f.enc?await cvHeadEnc(f):await galHeadPlain(f);
+  if(!blob)return null;
+  const x=exifThumb(new Uint8Array(await blob.arrayBuffer()));
+  if(!x)return null;
+  return await galOrient(new Uint8Array(x.t),x.o);
+}
 const galImg=t=>`<img alt="" src="${t}">`;
 async function galLoad(f){
   if(!galIsImg(f)){const u=await urlOf(f);return thumb(f,u)}
@@ -197,6 +257,16 @@ async function galLoad(f){
       GAL.th.set(f.id,t);return galImg(t);
     }
   }catch(e){}
+  /* быстрый путь: миниатюра из начала файла (≈1 МБ вместо всего фото) */
+  try{
+    const eb=await galFromExif(f);
+    if(eb){
+      const t=URL.createObjectURL(new Blob([eb],{type:'image/jpeg'}));GAL.th.set(f.id,t);
+      try{gthPut(k,f.enc?(key?{e:1,d:await aesE(key,eb)}:null):{e:0,d:eb}).catch(()=>{})}catch(e){}
+      return galImg(t);
+    }
+  }catch(e){}
+  /* запасной путь: скачиваем фото целиком и уменьшаем */
   const u=await urlOf(f);
   let bytes;
   try{bytes=await galMk(u)}catch(e){if(f.size<=8e6)return thumb(f,u);throw e}
@@ -238,7 +308,7 @@ async function galThumbRun(){
 const GAL_BIG=15e6;   /* тяжёлые фото (>15 МБ) грузим в последнюю очередь, когда лёгкие уже готовы */
 function galPump(){
   const sc=$('#galsc');
-  while(GAL.act<3&&(GAL.q.length||GAL.qb.length)){
+  while(GAL.act<5&&(GAL.q.length||GAL.qb.length)){
     const fromBig=!GAL.q.length,el=fromBig?GAL.qb.pop():GAL.q.pop();   /* сначала самые свежие (видимые сейчас) */
     if(!el.isConnected)continue;
     if(U.on||loadingTrack){const e=el;setTimeout(()=>{if(e.isConnected&&GAL.io)GAL.io.observe(e)},4000);continue}
