@@ -167,7 +167,12 @@ function galPump(){
     if(U.on||loadingTrack){const e=el;setTimeout(()=>{if(e.isConnected&&GAL.io)GAL.io.observe(e)},4000);continue}
     const f=GAL.map.get(+el.dataset.gth);if(!f)continue;
     GAL.act++;
-    urlOf(f).then(u=>{if(el.isConnected)el.innerHTML=thumb(f,u)}).catch(()=>{}).finally(()=>{el.classList.add('ok');GAL.act--;galPump()});
+    urlOf(f).then(u=>{if(el.isConnected)el.innerHTML=thumb(f,u);el.classList.add('ok')}).catch(x=>{
+      /* раньше при ошибке плитка навсегда оставалась пустой с подписью JPG: теперь до 3 повторов с паузой */
+      const n=(el._gt||0)+1;el._gt=n;
+      if(n<=3&&el.isConnected)setTimeout(()=>{if(el.isConnected&&GAL.io)GAL.io.observe(el)},3000*n);
+      else{el.classList.add('ok');try{ulog('Галерея: превью не загрузилось — '+f.name+': '+err(x))}catch(e){}}
+    }).finally(()=>{GAL.act--;galPump()});
   }
 }
 /* ---------- главный экран ---------- */
