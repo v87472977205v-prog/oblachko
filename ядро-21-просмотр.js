@@ -68,6 +68,8 @@ async function showAt(i,dir){
   if(i<0||i>=curList.length)return;
   const f=files.find(x=>x.id===curList[i]);if(!f)return;
   jonce('view',f);saveVid();vi=i;openId=f.id;z={s:1,x:0,y:0};
+  /* зашифрованный файл, у которого имя и тип ещё не расшифрованы (например, добавлен после входа): расшифровываем перед показом */
+  if(f.enc&&!f.dec&&KEYS[f.repo]){try{await decAll()}catch(e){}if(openId!==f.id)return}
   $('#vw').hidden=false;$('#vmenu').hidden=true;$('#vw').classList.remove('hide');
   $('#vname').textContent=f.name;
   $('#vsub').textContent=`${i+1} из ${curList.length}`;
