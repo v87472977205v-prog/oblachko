@@ -3,6 +3,7 @@
    Расширение «Заметки».
    Часть приложения «Облачко»: все функции и переменные общие с другими файлами (глобальные).
    Порядок загрузки — в модули.js. Подробности — ДОКУМЕНТАЦИЯ_Облачко.txt, раздел 17.
+   fixed41: правки под вложения (фото/аудио, см. расширение-заметки-вложения.js): поле a в ntStore/ntPush, значок в ntPrev, ntEnd (заметка только с вложением не пустая), пункт «Вложения» в ntMenu.
    ===== */
 /* при входе под пользователем ключ заметок выводится из введённого пароля и запоминается на устройстве */
 async function ntLogin(name,pw){NTK=null;NTKu=null;const k=await deriveKey(pw,te.encode('ntx:'+name));await idbOp('m','readwrite',x=>x.put({id:'ntk:'+name,key:k}))}
@@ -40,7 +41,7 @@ async function ntKeyGet(){const u=ntMe();if(NTK&&NTKu===u)return NTK;NTK=null;NT
     catch(e){bad='Неверный пароль'}}}
 const ntFmt=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('ru',{day:'numeric',month:'short',year:d.getFullYear()===n.getFullYear()?undefined:'numeric'})};
 const ntTtl=n=>n.t.trim()||(n.k==='c'?(n.c.find(i=>i.d.trim())||{d:''}).d:n.b.trim().split('\n')[0])||'Без названия';
-const ntPrev=n=>n.k==='c'?n.c.filter(i=>i.d.trim()).slice(0,3).map(i=>(i.x?'☑ ':'☐ ')+i.d).join('  '):n.b.replace(/\s+/g,' ').trim().slice(0,90);
+const ntPrev=n=>(n.a&&n.a.length?'📎'+n.a.length+' ':'')+(n.k==='c'?n.c.filter(i=>i.d.trim()).slice(0,3).map(i=>(i.x?'☑ ':'☐ ')+i.d).join('  '):n.b.replace(/\s+/g,' ').trim().slice(0,90));
 const ntText=n=>(n.t.trim()?n.t.trim()+'\n\n':'')+(n.k==='c'?n.c.map(i=>(i.x?'[x] ':'[ ] ')+i.d).join('\n'):n.b);
 /* сборка заметок из сообщений канала: берём последнюю полностью записанную версию */
 function ntBuild(P){const g={};for(const x of P)(g[x.u+'\u0000'+x.id]=g[x.u+'\u0000'+x.id]||[]).push(x);const out=[];
@@ -51,11 +52,11 @@ function ntBuild(P){const g={};for(const x of P)(g[x.u+'\u0000'+x.id]=g[x.u+'\u0
       if(ps.length!==cu[0].n)continue;
       out.push({u:a[0].u,id:a[0].id,v,e:cu[0].e?1:0,raw:ps.map(x=>x.s).join(''),mids:a.map(x=>x.m)});break}}
   return out}
-function ntStore(n,mids,v,raw,e){const u=ntMe(),note=JSON.parse(JSON.stringify({id:n.id,t:n.t,b:n.b,c:n.c,k:n.k,p:n.p,cr:n.cr,up:n.up})),r=NTS.find(x=>x.id===n.id&&x.u===u);
+function ntStore(n,mids,v,raw,e){const u=ntMe(),note=JSON.parse(JSON.stringify({id:n.id,t:n.t,b:n.b,c:n.c,k:n.k,p:n.p,cr:n.cr,up:n.up,a:n.a})),r=NTS.find(x=>x.id===n.id&&x.u===u);
   NTC.set(u+n.id+v,note);if(r){r.v=v;r.mids=mids;r.raw=raw;r.e=e}else NTS.push({u,id:n.id,v,raw,e,mids})}
 function ntPush(n){
   const u=ntMe(),v=Math.max(Date.now(),(n._v||0)+1),e=NTK?1:0,key=NTK;n._v=v;
-  const snap=JSON.stringify({id:n.id,t:n.t,b:n.b,c:n.c,k:n.k,p:n.p,cr:n.cr,up:n.up});ntStore(n,n._m||[],v,null,e);
+  const snap=JSON.stringify({id:n.id,t:n.t,b:n.b,c:n.c,k:n.k,p:n.p,cr:n.cr,up:n.up,a:n.a});ntStore(n,n._m||[],v,null,e);
   const run=async()=>{NT.f++;try{
     const body=e?b64e(await aesE(key,te.encode(snap))):snap,old=n._m||[],parts=[];
     for(let i=0;i<body.length;i+=1200)parts.push(body.slice(i,i+1200));
@@ -116,7 +117,7 @@ function ntOpen(id){const n=NTD.find(x=>x.id===id);if(!n)return;NT.n=n;fromSet=t
   if(!n.t&&!n.b&&!n.c.some(i=>i.d))setTimeout(()=>(n.k==='c'?$('#nte'):$('#ntx')).focus(),60)}
 function ntEnd(){const n=NT.n;if(!n)return;NT.n=null;$('#musq').textContent='?';
   const l=n.c.length;n.c=n.c.filter(i=>i.d.trim());if(n.c.length!==l)NT.d.add(n);
-  if(!n.t.trim()&&!n.b.trim()&&!n.c.length){NTD=NTD.filter(x=>x!==n);if(n._m&&n._m.length)ntDel(n);NT.d.delete(n)}
+  if(!n.t.trim()&&!n.b.trim()&&!n.c.length&&!(n.a&&n.a.length)&&!(typeof naBusy==='function'&&naBusy(n))){NTD=NTD.filter(x=>x!==n);if(n._m&&n._m.length)ntDel(n);NT.d.delete(n)}
   try{qtRebuild()}catch(e){}ntFlush();openNotes(1)}
 /* поделиться картинкой: текст заметки на фоне приложения */
 function ntWrap(c,txt,w){const out=[];for(const p of txt.split('\n')){if(!p){out.push('');continue}let line='';
@@ -151,7 +152,7 @@ async function ntImage(n){
     if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:ntTtl(n)}).catch(()=>{});
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='zametka.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);say('Картинка сохранена')}
   }catch(e){say('Не удалось сделать картинку',1)}}
-function ntMenu(){const n=NT.n;if(!n)return;ntSheet([...qkMenuItem(n),
+function ntMenu(){const n=NT.n;if(!n)return;ntSheet([...(typeof ntAttItem==='function'?[ntAttItem()]:[]),...qkMenuItem(n),
   {t:n.p?'Открепить':'Закрепить',ic:'check',fn:()=>{n.p=n.p?0:1;ntTouch();say(n.p?'Закреплено':'Откреплено')}},
   {t:n.k==='c'?'Преобразовать в текст':'Преобразовать в чек-лист',ic:n.k==='c'?'edit':'check',fn:()=>{
     if(n.k==='t'){n.c=n.b.split('\n').filter(s=>s.trim()).map(d=>({x:0,d}));if(!n.c.length)n.c=[{x:0,d:''}];n.b='';n.k='c'}

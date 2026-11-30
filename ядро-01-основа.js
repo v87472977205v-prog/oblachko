@@ -151,6 +151,7 @@ function entry(m){
   const d=m.document||m.video||m.audio||m.animation,ph=m.photo;
   if(!d&&!ph)return null;
   const cap=m.caption||'',lines=cap.split('\n');
+  if(cap.startsWith('📎 '))return null;   /* fixed41: вложения заметок (фото/аудио) — служебные файлы, в списке файлов и галерее их нет */
   const mt=cap.match(/^№(\d+)/),ht=cap.match(/#([\p{L}\p{N}_]+)/u);
   const pl=lines.find(l=>l.startsWith(FP));
   const path=pl?pl.slice(FP.length).trim():(ht?ht[1].replace(/_/g,' '):'');
