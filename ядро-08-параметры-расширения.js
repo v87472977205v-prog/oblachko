@@ -20,6 +20,7 @@ function openExtSet(id,top){
     h+=`<div class="swc swtog"><div class="swt"><span class="swn1">Быстрый доступ</span><span class="swn2">Включено: кнопка «Расширения» убирается из меню, а по свайпу вниз из любого места главного экрана открывается шторка с часами, календарём и плитками расширений.</span></div><button class="swsw" id="quicksw" role="switch" aria-checked="${on}" aria-label="Быстрый доступ к расширениям"></button></div>`;
     const mus=ld('tgqmus','off')==='on';
     h+=`<div class="swc swtog"><div class="swt"><span class="swn1">Музыка на шторке</span><span class="swn2">Плеер показывается в шторке под временем и над плитками. Нижняя панель плеера при этом скрывается.</span></div><button class="swsw" id="qkmussw" role="switch" aria-checked="${mus}" aria-label="Музыка на шторке"></button></div>`;
+    if(typeof lkdSettingsHtml==='function')h+=lkdSettingsHtml();   /* fixed45: «Кнопки у замка» (функция-кнопки-у-замка.js) */
   }
   $('#admb').innerHTML=h+'</div>';
 }
