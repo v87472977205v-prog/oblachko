@@ -35,7 +35,27 @@ function openExts(){
   const L=extMine();
   $('#admb').innerHTML=L.length?`<div class="exl">${L.map(e=>`<div class="exr"><button class="exo" data-exm="${e.id}">${icon(e.ic)}<span>${esc(extName(e.id))}</span></button>${e.set?`<button class="exg" data-exs="${e.id}" aria-label="Настройки расширения">${icon('gear')}</button>`:''}</div>`).join('')}</div>`:'<div class="empty">Пока нет расширений</div>';
 }
-$('#extb').onclick=openExts;
+$('#extb').onclick=()=>{EXLAUNCH=false;openExts()};   /* кнопка «Расширения» в меню: явный вход в список */
+
+/* fixed47: РАСШИРЕНИЕ, ОТКРЫТОЕ СО ШТОРКИ ИЛИ С КНОПКИ У ЗАМКА, ПРИ ВЫХОДЕ ВОЗВРАЩАЕТ ТУДА, ОТКУДА ПРИШЛИ (на основной экран), А НЕ В СПИСОК РАСШИРЕНИЙ.
+   Раньше расширения (журнал, финансы и др.) при выходе сами вызывали openExts()/openExtAdmin() — открывался список расширений.
+   extLaunch(x) помечает запуск флагом EXLAUNCH; пока он стоит, openExts/openExtAdmin вместо списка просто закрывают экран расширения (extLeave).
+   Флаг сбрасывается: при закрытии экрана (#adm скрыт), при явном входе в список (кнопка «Расширения», запуск из списка), если открытие не удалось.
+   Запуск из списка расширений работает как раньше (выход — обратно в список). «Консоль» (virt) флагом не помечается — из неё список расширений открывается как обычно.
+   Откат: убрать этот блок и вернуть вызовы x.open() в quickGo/qkOpenPin (расширение-быстрого-доступа.js) и lkdOpen (функция-кнопки-у-замка.js). */
+let EXLAUNCH=false;
+function extLeave(){EXLAUNCH=false;fromSet=false;admParent=null;const a=$('#admb');if(a)a.style.cssText='';$('#adm').hidden=true}
+function extLaunch(x){
+  EXLAUNCH=true;fromSet=false;admParent=null;
+  let r;try{r=x.open()}catch(e){EXLAUNCH=false;throw e}
+  if(r&&r.then)r.then(()=>{if($('#adm').hidden)EXLAUNCH=false},()=>{EXLAUNCH=false});   /* async-открытие отменили (пароль и т.п.) — флаг не оставляем */
+  else setTimeout(()=>{if($('#adm').hidden)EXLAUNCH=false},8000);   /* синхронное открытие так и не показало экран — флаг не оставляем */
+  return r;
+}
+{const _oe=openExts,_oa=openExtAdmin;
+ openExts=function(){if(EXLAUNCH&&!$('#adm').hidden){extLeave();return}return _oe.apply(this,arguments)};
+ openExtAdmin=function(){if(EXLAUNCH&&!$('#adm').hidden){extLeave();return}return _oa.apply(this,arguments)};}
+new MutationObserver(()=>{if($('#adm').hidden)EXLAUNCH=false}).observe($('#adm'),{attributes:true,attributeFilter:['hidden']});
 
 /* ---- КОНСТРУКТОР: как подключать новые расширения и функции отдельными файлами (раздел 17 документации) ----
    registerExt({id,name,ic,open,ord}) — добавляет расширение в список (id — латиницей, ic — имя иконки из IC, open — функция открытия).

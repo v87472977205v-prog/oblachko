@@ -18,7 +18,7 @@
 const LKD={L:'tglkl',R:'tglkr'};
 const lkdAvail=()=>[...extMine().filter(e=>e.id!=='quick'),...(typeof qkExtra==='function'?qkExtra():[])];
 const lkdPick=k=>{const id=ld(k,'');return id?lkdAvail().find(e=>e.id===id)||null:null};
-function lkdOpen(id){const x=lkdAvail().find(q=>q.id===id);if(!x)return;fromSet=false;admParent=null;x.open()}
+function lkdOpen(id){const x=lkdAvail().find(q=>q.id===id);if(!x)return;if(x.virt){fromSet=false;admParent=null;x.open()}else extLaunch(x)}   /* fixed47: выход из расширения — обратно на экран блокировки */
 /* перерисовка после каждой отрисовки списка: верх закреплённого экрана + кнопки по бокам от замка */
 function lkdPaint(){
   document.querySelectorAll('.lkside').forEach(e=>e.remove());

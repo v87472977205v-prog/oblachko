@@ -116,13 +116,14 @@ function quickClose(now){
 function qkExtra(){return isAdmin()?[{id:'console',name:'Консоль',ic:'users',virt:1,open:()=>drawConsole()}]:[]}
 function quickGo(id){
   const x=EXTS.find(q=>q.id===id)||qkExtra().find(q=>q.id===id);if(!x||(!x.virt&&!extMine().includes(x)))return;
-  quickClose(true);fromSet=false;admParent=null;x.open();
+  quickClose(true);
+  if(x.virt){fromSet=false;admParent=null;x.open()}else extLaunch(x);   /* fixed47: из расширения выход — обратно на основной экран, не в список расширений */
 }
 async function qkOpenPin(){
   const p=qkPin();if(!p)return;
   const x=EXTS.find(q=>q.id==='notes');if(!x)return;
-  quickClose(true);fromSet=false;admParent=null;
-  try{await x.open()}catch(e){return}
+  quickClose(true);
+  try{await extLaunch(x)}catch(e){return}   /* fixed47 */
   if(NTD.some(n=>n.id===p.id))ntOpen(p.id);else{qkPinDel();say('Эта заметка уже удалена',1)}
 }
 /* перестановка плиток: удержать плитку и перетащить; порядок запоминается */

@@ -10,8 +10,8 @@ $('#admb').addEventListener('click',async e=>{
   const rn=g('data-exg'),es=g('data-exs');
   if(rn){if(isAdmin())openExtSet(rn.dataset.exg);return}
   if(es){openExtSet(es.dataset.exs);return}
-  if(o){const x=EXTS.find(q=>q.id===o.dataset.exo);if(x&&isAdmin()){fromSet=true;admParent=openExtAdmin;x.open()}return}
-  if(m){const x=EXTS.find(q=>q.id===m.dataset.exm);if(x&&extMine().includes(x)){fromSet=true;admParent=openExts;x.open()}return}
+  if(o){const x=EXTS.find(q=>q.id===o.dataset.exo);if(x&&isAdmin()){EXLAUNCH=false;fromSet=true;admParent=openExtAdmin;x.open()}return}
+  if(m){const x=EXTS.find(q=>q.id===m.dataset.exm);if(x&&extMine().includes(x)){EXLAUNCH=false;fromSet=true;admParent=openExts;x.open()}return}
   if(p){if(isAdmin())openExtUsers(p.dataset.exp);return}
   if(v){if(isAdmin())openExtUsers(v.dataset.exv,true);return}
   if(w){
