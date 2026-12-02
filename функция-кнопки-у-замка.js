@@ -9,7 +9,7 @@
       Верх экрана (--lktop) считается после каждой перерисовки по нижнему краю шапки #top.
    2) КНОПКИ У ЗАМКА. В настройках шторки (Расширения → «Быстрый доступ» → шестерёнка → «Кнопки у замка») выбираются два расширения:
       «Слева от замка» и «Справа от замка» (ключи localStorage tglkl / tglkr; у каждого пользователя на устройстве свои настройки шторки).
-      Кнопки рисуются в стиле кнопки-замка и показываются ТОЛЬКО пока на экране есть кнопка-замок (lockbtn). В режиме «ползунок» (lk-sl) они стоят над ползунком.
+      Кнопки — «плитки» 92×68 у левого и правого краёв экрана (в колонке не шире 560 px), иконка и подпись (до двух строк) внутри, по высоте на одной линии с замком; цвет — как у замка. Показываются ТОЛЬКО пока на экране есть кнопка-замок (lockbtn). В режиме «ползунок» (lk-sl) стоят над ползунком по краям.
       Доступны только те расширения, что есть у пользователя (extMine) плюс «Консоль» у администратора; сам «Быстрый доступ» выбрать нельзя.
       Нажатие открывает расширение так же, как плитка на шторке (fromSet=false, admParent=null). Если расширение потом отозвали — кнопка просто не рисуется.
    Что правилось в других файлах: ядро-08-параметры-расширения.js (одна строка: вставка lkdSettingsHtml() в настройки «Быстрого доступа», помечена «fixed45»).
@@ -61,20 +61,18 @@ body:has(.lkscr){overflow:hidden;overscroll-behavior:none}
 #list .lkterm{flex:none}
 body.pl-on #list .lkscr{bottom:calc(254px + env(safe-area-inset-bottom))}
 body.lk-sl #list .lkscr{bottom:calc(104px + env(safe-area-inset-bottom))}
-body.lk-sl.lkd-on #list .lkscr{bottom:calc(184px + env(safe-area-inset-bottom))}
+body.lk-sl.lkd-on #list .lkscr{bottom:calc(192px + env(safe-area-inset-bottom))}
 body.lk-sl.pl-on #list .lkscr{bottom:calc(236px + env(safe-area-inset-bottom))}
-body.lk-sl.lkd-on.pl-on #list .lkscr{bottom:calc(316px + env(safe-area-inset-bottom))}
+body.lk-sl.lkd-on.pl-on #list .lkscr{bottom:calc(324px + env(safe-area-inset-bottom))}
 @media(max-height:720px){#list .lkterm{height:calc(14px*1.35*5 + 26px)}#list .lkt{font-size:20px;margin:6px 16px 8px}}
-/* кнопки расширений по бокам от замка: в стиле кнопки-замка */
-.lkside{position:fixed;z-index:4;width:56px;height:56px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid color-mix(in srgb,var(--acc) 28%,transparent);background:color-mix(in srgb,var(--acc) 14%,var(--card));color:var(--acc);box-shadow:0 0 0 5px color-mix(in srgb,var(--acc) 10%,transparent),0 6px 18px rgba(0,0,0,.45);cursor:pointer;transition:transform .12s;bottom:calc(34px + env(safe-area-inset-bottom))}
-.lkside:active{transform:scale(.94)}
-.lkside svg{width:24px;height:24px}
-.lkside span{position:absolute;top:calc(100% + 11px);left:50%;transform:translateX(-50%);max-width:96px;font:500 11px/1.15 system-ui,sans-serif;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
-.lkside.l{left:calc(50% - 34px - 20px - 56px)}
-.lkside.r{left:calc(50% + 34px + 20px)}
-body.pl-on .lkside{bottom:calc(166px + env(safe-area-inset-bottom))}
-body.lk-sl .lkside{bottom:calc(28px + 60px + 28px + env(safe-area-inset-bottom))}
-body.lk-sl .lkside.l{left:max(18px,calc(50% - 170px))}
-body.lk-sl .lkside.r{left:auto;right:max(18px,calc(50% - 170px))}
-body.lk-sl.pl-on .lkside{bottom:calc(160px + 60px + 28px + env(safe-area-inset-bottom))}
+/* кнопки расширений — «плитки» у краёв экрана (в колонке не шире 560 px): иконка и подпись внутри, на одной линии с замком */
+.lkside{position:fixed;z-index:4;width:92px;height:68px;padding:8px 6px 7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:22px;border:1px solid color-mix(in srgb,var(--acc) 34%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--acc) 18%,var(--card)),color-mix(in srgb,var(--card) 90%,#000));color:var(--acc);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 9%,transparent),inset 0 0 18px color-mix(in srgb,var(--acc) 10%,transparent),0 8px 22px rgba(0,0,0,.5);cursor:pointer;transition:transform .12s,box-shadow .12s;bottom:calc(28px + env(safe-area-inset-bottom))}
+.lkside:active{transform:scale(.95)}
+.lkside svg{width:24px;height:24px;flex:none;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--acc) 55%,transparent))}
+.lkside span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%;font:600 10.5px/1.15 system-ui,sans-serif;text-align:center;color:color-mix(in srgb,var(--ink) 84%,transparent);overflow-wrap:anywhere}
+.lkside.l{left:max(14px,calc(50% - 266px))}
+.lkside.r{right:max(14px,calc(50% - 266px))}
+body.pl-on .lkside{bottom:calc(160px + env(safe-area-inset-bottom))}
+body.lk-sl .lkside{bottom:calc(28px + 60px + 24px + env(safe-area-inset-bottom))}
+body.lk-sl.pl-on .lkside{bottom:calc(160px + 60px + 24px + env(safe-area-inset-bottom))}
 `);
