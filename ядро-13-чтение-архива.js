@@ -141,7 +141,7 @@ async function refresh(opt){
       const e=entry(m);
       if(e)out.push(e);
       else{const t=m.text;if(typeof t==='string'){
-        if(t.startsWith(UR)){try{const j=JSON.parse(t.slice(UR.length));if(j.u&&j.h)usr.push({id:m.id,u:j.u,h:j.h,e:j.e||'',c:j.c||0,b:j.b?1:0,r:Array.isArray(j.r)?j.r.filter(x=>typeof x==='string'):[],ro:Array.isArray(j.ro)?j.ro.filter(x=>typeof x==='string'):[],nc:j.nc?1:0})}catch(x){}}
+        if(t.startsWith(UR)){try{const j=JSON.parse(t.slice(UR.length));if(j.u&&j.h)usr.push({id:m.id,u:j.u,h:j.h,e:j.e||'',c:j.c||0,b:j.b?1:0,r:Array.isArray(j.r)?j.r.filter(x=>typeof x==='string'):[],ro:Array.isArray(j.ro)?j.ro.filter(x=>typeof x==='string'):[],nc:j.nc?1:0,nk:typeof j.nk==='string'?j.nk:''})}catch(x){}}
         else if(t.startsWith(JR)){try{const j=JSON.parse(t.slice(JR.length));if(Array.isArray(j)){for(const e of j)jr.push({...e,mid:m.id,pl:1})}else if(j&&j.k&&j.d)jenc.push({mid:m.id,k:j.k,d:j.d})}catch(x){}}
         else if(t.startsWith(ORR)){try{const j=JSON.parse(t.slice(ORR.length));ordp.push({mid:m.id,r:j.r||'',p:j.p||'',n:j.n||0,o:String(j.o||'')})}catch(x){}}
         else if(t.startsWith(CVX)){try{const j=JSON.parse(t.slice(CVX.length));if(j&&j.d)cvx.push({mid:m.id,r:j.r||'',e:j.e?1:0,d:j.d})}catch(x){}}

@@ -104,7 +104,7 @@ function drawUsers(){
 }
 function usrUniq(a){const m=new Map();for(const x of a){const q=m.get(x.u);if(!q||q.id<x.id)m.set(x.u,x)}return[...m.values()]}
 async function saveUserRec(u){
-  const rec={u:u.u,h:u.h,e:u.e,c:u.c};if(u.b)rec.b=1;if(u.r&&u.r.length)rec.r=u.r;if(u.ro&&u.ro.length)rec.ro=u.ro;if(u.nc)rec.nc=1;
+  const rec={u:u.u,h:u.h,e:u.e,c:u.c};if(u.b)rec.b=1;if(u.r&&u.r.length)rec.r=u.r;if(u.ro&&u.ro.length)rec.ro=u.ro;if(u.nc)rec.nc=1;if(u.nk)rec.nk=u.nk;   /* fixed48: nk — прежний ключ данных, зашифрованный новым паролем (смена пароля) */
   const m=await withChat(()=>client.sendMessage(S.chat,UR+JSON.stringify(rec)));
   try{await withChat(()=>client.deleteMessages(S.chat,[u.id]))}catch(x){}
   u.id=m.id;

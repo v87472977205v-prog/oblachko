@@ -4,8 +4,8 @@
    Часть приложения «Облачко»: все функции и переменные общие с другими файлами (глобальные).
    Порядок загрузки — в модули.js. Подробности — ДОКУМЕНТАЦИЯ_Облачко.txt, раздел 17.
    ===== */
-$('#out').onclick=async()=>{
-  if(!confirm('Выйти из аккаунта? Файлы в канале останутся.'))return;
+/* fixed48: сам выход вынесен в doLogout() (без вопроса) — его же зовёт «Удалить аккаунт» из профиля (функция-профиль-шторки.js) */
+async function doLogout(){
   jlog('out','');for(let n=0;n<8&&(JQ.length||jBusy);n++){await jflush();await sleep(200)}
   try{if(client){if(client.signOut)await client.signOut();else if(client.logOut)await client.logOut()}}catch(e){}
   try{Object.keys(localStorage).filter(k=>k.includes(PFX)||k==='tgm'||k==='tgun'||['tgmp','tglast','tgpos','tgspd','tgshm','tgtree','tgcttl','tgrawkeep','tgrawwhy','tgmode','tgquick','tgnpin','tgqord','tgqmus','tgadx'].includes(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
@@ -14,6 +14,10 @@ $('#out').onclick=async()=>{
   for(const i of['#aid','#ahash','#phone','#combo'])$(i).value='';drawCs();
   pq=[];pi=-1;openId=null;try{au.pause();au.removeAttribute('src')}catch(e){}
   location.reload();
+}
+$('#out').onclick=async()=>{
+  if(!confirm('Выйти из аккаунта? Файлы в канале останутся.'))return;
+  await doLogout();
 };
 cPurge();setInterval(cPurge,3600e3);
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}  /* просим браузер не стирать кэш при нехватке места */
