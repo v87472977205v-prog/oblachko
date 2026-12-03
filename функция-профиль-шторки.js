@@ -66,7 +66,7 @@ function pfDraw(){
   if(guest)T.push(['pw','key','Пароль','Сменить']);
   T.push(['out','logout','Выйти','Из аккаунта','warn']);if(guest)T.push(['del','trash','Удалить','Аккаунт','danger']);
   const tiles=T.map((t,i)=>`<button class="pft ${t[4]||''}${(i===T.length-1&&T.length%2)?' wide':''}" data-pf="${t[0]}">${icon(t[1])}<b>${t[2]}</b><small>${t[3]}</small></button>`).join('');
-  adm.innerHTML=`<div class="pfh"><button class="pfbig" data-pf="photo" aria-label="Фото профиля"><span class="pfav big">${pfAva()}</span><span class="pfcam">${icon('cam')}</span></button><div class="pfnm">${esc(pfName())}</div><div class="pfrole">${guest?'Логин: '+esc(S.guestUser):'Владелец облака'}</div><div class="pfst">${pfLampHtml()}<span class="pfst-t">${PFL[pfLampState()]}</span></div></div><div class="pfg">${tiles}</div>${guest?'<p class="pfnote">Имя в профиле можно менять свободно — логин для входа остаётся прежним.</p>':''}`;
+  adm.innerHTML=`<div class="pfh"><button class="pfbig" data-pf="photo" aria-label="Фото профиля"><span class="pfav big">${pfAva()}</span><span class="pfcam">${icon('cam')}</span></button><div class="pfnm">${esc(pfName())}</div><div class="pfrole">${guest?'Логин: '+esc(S.guestUser):'Владелец облака'}</div><div class="pfst">${pfLampHtml()}<span class="pfst-t">${PFL[pfLampState()]}</span></div></div><div class="pfg">${tiles}</div>${guest?'<p class="pfnote">Имя в профиле можно менять свободно — логин для входа остаётся прежним.</p>':''}<p class="pfver">Версия сборки: ${esc(self.OBLACHKO_BUILD||'неизвестна')}</p>`;
 }
 /* ---- окошко выбора (как в меню заметок) ---- */
 function pfSheet(items){
@@ -239,6 +239,7 @@ addCss('pf',`
 .pft.warn .i{color:#ffb84d;filter:drop-shadow(0 0 6px rgba(255,184,77,.5))}
 .pft.danger{border-color:color-mix(in srgb,#ff5a52 50%,transparent);background:linear-gradient(155deg,color-mix(in srgb,#ff5a52 14%,var(--card)),color-mix(in srgb,var(--card) 92%,#000))}
 .pft.danger .i,.pft.danger b{color:#ff7b74}.pft.danger .i{filter:drop-shadow(0 0 6px rgba(255,90,82,.5))}
+.pfver{margin:14px 6px 0;color:var(--mute);font-size:11.5px;text-align:center;opacity:.7}
 .pfnote{margin:16px 6px 0;color:var(--mute);font-size:13px;line-height:1.4;text-align:center}
 #pfpw{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
 #pfpw .b{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));font-family:system-ui,sans-serif}

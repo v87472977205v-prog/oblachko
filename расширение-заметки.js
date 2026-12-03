@@ -6,7 +6,13 @@
    fixed41: правки под вложения (фото/аудио, см. расширение-заметки-вложения.js): поле a в ntStore/ntPush, значок в ntPrev, ntEnd (заметка только с вложением не пустая), пункт «Вложения» в ntMenu.
    ===== */
 /* при входе под пользователем ключ заметок выводится из введённого пароля и запоминается на устройстве */
-async function ntLogin(name,pw){NTK=null;NTKu=null;const k=await deriveKey(pw,te.encode('ntx:'+name));await idbOp('m','readwrite',x=>x.put({id:'ntk:'+name,key:k}))}
+/* fixed48: ключ данных пользователя. После смены пароля прежний материал ключа хранится в записи пользователя (поле nk), зашифрованный НОВЫМ паролем — тогда данные остаются читаемыми */
+async function ntDerive(name,pw){
+  const rec=name?users.find(x=>x.u===name):null;
+  if(rec&&rec.nk){try{const K0=new Uint8Array(await aesD(await deriveKey(pw,te.encode('ntw:'+name)),b64d(rec.nk)));return await crypto.subtle.importKey('raw',K0,{name:'AES-GCM'},false,['encrypt','decrypt'])}catch(e){}}
+  return deriveKey(pw,te.encode('ntx:'+(name||'*')));
+}
+async function ntLogin(name,pw){NTK=null;NTKu=null;const k=await ntDerive(name,pw);await idbOp('m','readwrite',x=>x.put({id:'ntk:'+name,key:k}))}
 document.addEventListener('click',e=>{if(e.target.closest('#ntadd,#ntfm'))return;const f=$('#ntfm');if(f&&!f.hidden){f.hidden=true;const b=$('#ntadd');if(b)b.classList.remove('open')}});
 /* ---- Расширение «Заметки»: открывается как папка в разделе «Расширения», только списком.
    Заметки лежат в канале (📓), привязаны к аккаунту пользователя и видны на любом его устройстве.
@@ -35,7 +41,7 @@ async function ntKeyGet(){const u=ntMe();if(NTK&&NTKu===u)return NTK;NTK=null;NT
     try{
       if(S.guestUser){const rec=users.find(x=>x.u===S.guestUser);if(rec&&hashPw(pw,rec.h.split(':')[0])!==rec.h)throw 0}
       else await aesD(await deriveKey(pw,b64d(ownkey.s)),b64d(ownkey.w));
-      NTK=await deriveKey(pw,te.encode('ntx:'+(u||'*')));
+      NTK=await ntDerive(u,pw);   /* fixed48 */
       try{await idbOp('m','readwrite',s=>s.put({id:kid,key:NTK}))}catch(e){}
       return NTK}
     catch(e){bad='Неверный пароль'}}}
