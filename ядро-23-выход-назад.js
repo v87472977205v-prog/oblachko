@@ -30,10 +30,15 @@ function hFill(){try{let i=hIdx();while(i<HB){i++;history.pushState({g:'s',i},''
 function guard(){if(!guarded)guarded=true;if(hIdx()<HB)hFill()}
 document.addEventListener('click',()=>{if(ready)guard()},true);
 document.addEventListener('pointerdown',()=>{if(ready&&guarded&&hIdx()<HB)hFill()},true);
+document.addEventListener('touchstart',()=>{if(ready)guard()},{capture:true,passive:true});   /* fixed50: страховка истории и по касанию */
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&guarded)history.back()});   /* Esc = «назад» (экраны больше без крестика) */
 window.addEventListener('popstate',e=>{
   if(!guarded)return;
   const st=e.state;if(st&&st.g!=='s')return;
   const i=st?st.i:-1;
+  /* fixed50: открытое окошко выбора / диалог / просмотр фото / запись звука закрывается ПЕРВЫМ — экран под ним остаётся */
+  const ov=document.querySelector('#ntlb,#pfpw,#ntrec,#ntsh');
+  if(ov){if(ov.id==='ntrec'){const c=ov.querySelector('#ntrc');if(c)c.click();else ov.remove()}else ov.remove();hFill();return}
   if($('#pl').classList.contains('full'))collapsePl();
   else if(!$('#kpick').hidden)kpBack();
   else if(!$('#adm').hidden){if(GYM.on)gymBack();else $('#admx').onclick()}

@@ -49,8 +49,9 @@ function pfInit(){
   const dp=document.getElementById('dp');if(!dp||document.getElementById('prof'))return;
   const b=document.createElement('button');b.id='prof';b.type='button';b.setAttribute('aria-label','Профиль');
   dp.insertBefore(b,dp.firstChild);
-  const st=document.getElementById('setb'),q=document.getElementById('q');
-  if(st&&q)dp.insertBefore(st,q);                 /* «Настройки» — отдельной плиткой под профилем */
+  /* fixed50: «Настройки» перенесены на экран профиля (плитка), в шторке их нет; «Обновить» — круглая кнопка в строке «Репозитории» рядом с «+» */
+  const rf=document.getElementById('rf'),ar=document.getElementById('addrepo');
+  if(rf&&ar&&ar.parentNode&&!document.querySelector('.secbtns')){const w=document.createElement('span');w.className='secbtns';ar.parentNode.insertBefore(w,ar);w.append(rf,ar);rf.setAttribute('aria-label','Обновить');rf.addEventListener('click',()=>{rf.classList.add('spin');setTimeout(()=>rf.classList.remove('spin'),1300)})}
   b.onclick=()=>openProfile();pfPaint();
 }
 function pfPaint(){
@@ -64,9 +65,10 @@ function pfDraw(){
   const adm=document.getElementById('admb');if(!adm)return;const guest=!!S.guestUser,has=!!pfLoad().a;
   const T=[['photo','cam','Фото',has?'Сменить или убрать':'Добавить'],['name','edit','Имя','В профиле']];
   if(guest)T.push(['pw','key','Пароль','Сменить']);
+  T.push(['set','gear','Настройки','Параметры приложения']);
   T.push(['out','logout','Выйти','Из аккаунта','warn']);if(guest)T.push(['del','trash','Удалить','Аккаунт','danger']);
   const tiles=T.map((t,i)=>`<button class="pft ${t[4]||''}${(i===T.length-1&&T.length%2)?' wide':''}" data-pf="${t[0]}">${icon(t[1])}<b>${t[2]}</b><small>${t[3]}</small></button>`).join('');
-  adm.innerHTML=`<div class="pfh"><button class="pfbig" data-pf="photo" aria-label="Фото профиля"><span class="pfav big">${pfAva()}</span><span class="pfcam">${icon('cam')}</span></button><div class="pfnm">${esc(pfName())}</div><div class="pfrole">${guest?'Логин: '+esc(S.guestUser):'Владелец облака'}</div><div class="pfst">${pfLampHtml()}<span class="pfst-t">${PFL[pfLampState()]}</span></div></div><div class="pfg">${tiles}</div>${guest?'<p class="pfnote">Имя в профиле можно менять свободно — логин для входа остаётся прежним.</p>':''}<p class="pfver">Версия сборки: ${esc(self.OBLACHKO_BUILD||'неизвестна')}</p>`;
+  adm.innerHTML=`<div class="pfh"><button class="pfbig" data-pf="photo" aria-label="Фото профиля"><span class="pfav big">${pfAva()}</span><span class="pfcam">${icon('cam')}</span></button><div class="pfnm">${esc(pfName())}</div><div class="pfrole">${guest?'Логин: '+esc(S.guestUser):'Владелец облака'}</div><div class="pfst">${pfLampHtml()}<span class="pfst-t">${PFL[pfLampState()]}</span></div></div><div class="pfg">${tiles}</div>${guest?'<p class="pfnote">Имя в профиле можно менять свободно — логин для входа остаётся прежним.</p>':''}<div class="pfver">Версия сборки: ${esc(self.OBLACHKO_BUILD||'неизвестна')}</div>`;
 }
 /* ---- окошко выбора (как в меню заметок) ---- */
 function pfSheet(items){
@@ -184,11 +186,25 @@ async function pfDelete(){
     await doLogout();
   }catch(x){say(err(x),1)}
 }
+/* ---- fixed50: на открытом экране «Дерево репозиториев» — кнопки «+» (новый репозиторий) и «обновить» ---- */
+function pfTreeBtns(){
+  const a=document.getElementById('admb');if(!a||!a.querySelector('.swtreew')||a.querySelector('.trbtns'))return;
+  const d=document.createElement('div');d.className='trbtns';
+  d.innerHTML=`<button class="trb" data-tr="ref" aria-label="Обновить">${icon('refresh')}</button><button class="trb p" data-tr="add" aria-label="Новый репозиторий">${icon('plus')}</button>`;a.appendChild(d);
+}
+if(typeof openTree==='function'){const _ot=openTree;openTree=function(){const r=_ot.apply(this,arguments);pfTreeBtns();return r}}
+function pfTreeRedraw(){if(document.querySelector('.swtreew')&&typeof openTree==='function')openTree()}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[data-tr]');if(!b)return;
+  if(b.dataset.tr==='add'){document.getElementById('addrepo').click();setTimeout(pfTreeRedraw,1500);setTimeout(pfTreeRedraw,4000)}
+  else{document.getElementById('rf').click();setTimeout(pfTreeRedraw,1400)}
+});
 /* ---- нажатия на плитки профиля ---- */
 document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('[data-pf]');if(!b||!document.querySelector('.pfh'))return;
   const a=b.dataset.pf;
   if(a==='photo')pfPhotoMenu();else if(a==='name')pfRename();else if(a==='pw')pfPwDialog();
+  else if(a==='set'){drawSettings();fromSet=true;admParent=openProfile}   /* назад из настроек — в профиль */
   else if(a==='out')document.getElementById('out').onclick();else if(a==='del')pfDelete();
 });
 /* ---- обновление лампочки и профиля ---- */
@@ -201,7 +217,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 try{onApp('render',()=>{if(!document.getElementById('prof'))pfInit()})}catch(e){}
 addCss('pf',`
 /* плитка профиля и «Настройки» в шторке */
-#dp #whoami,#dp #out{display:none!important}
+#dp #whoami,#dp #out,#dp #setb{display:none!important}
 #dp #prof{position:relative;display:flex;align-items:center;gap:14px;width:100%;margin:0 0 10px;padding:14px 14px 14px 14px;border-radius:24px;text-align:left;border:1px solid color-mix(in srgb,var(--acc) 34%,transparent);background:linear-gradient(150deg,color-mix(in srgb,var(--acc) 22%,var(--card)),color-mix(in srgb,var(--card) 90%,#000));box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 0 24px color-mix(in srgb,var(--acc) 9%,transparent),0 8px 22px rgba(0,0,0,.4);color:inherit}
 #dp #prof:active{transform:scale(.985)}
 .pfav{flex:none;width:62px;height:62px;border-radius:50%;overflow:hidden;display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--acc) 70%,transparent);background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--acc) 24%,var(--card)),color-mix(in srgb,var(--card) 88%,#000));box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 10%,transparent),0 4px 14px rgba(0,0,0,.4)}
@@ -239,7 +255,8 @@ addCss('pf',`
 .pft.warn .i{color:#ffb84d;filter:drop-shadow(0 0 6px rgba(255,184,77,.5))}
 .pft.danger{border-color:color-mix(in srgb,#ff5a52 50%,transparent);background:linear-gradient(155deg,color-mix(in srgb,#ff5a52 14%,var(--card)),color-mix(in srgb,var(--card) 92%,#000))}
 .pft.danger .i,.pft.danger b{color:#ff7b74}.pft.danger .i{filter:drop-shadow(0 0 6px rgba(255,90,82,.5))}
-.pfver{margin:14px 6px 0;color:var(--mute);font-size:11.5px;text-align:center;opacity:.7}
+.pfver{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));text-align:center;color:var(--mute);font-size:13px;opacity:.85;pointer-events:none}
+#admb:has(.pfver){padding-bottom:52px}
 .pfnote{margin:16px 6px 0;color:var(--mute);font-size:13px;line-height:1.4;text-align:center}
 #pfpw{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
 #pfpw .b{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));font-family:system-ui,sans-serif}
@@ -248,4 +265,32 @@ addCss('pf',`
 #pfpe{min-height:20px;margin:2px 0 8px;color:#ff7b74;font-size:14px}
 #pfpw .row{display:flex;gap:10px}#pfpw .row button{flex:1;padding:13px;border-radius:14px;border:1px solid var(--line);background:none;font-size:16px;color:var(--ink)}
 #pfpw .row button.p{background:var(--acc);color:var(--accink,#04231b);border-color:var(--acc);font-weight:700}
+
+/* fixed50: оформление шторки — строка «Репозитории» с круглыми кнопками, репозитории плитками, «Расширения»/«Консоль» плитками */
+#dp .secrow{display:flex;align-items:center;justify-content:space-between;margin:14px 0 10px}
+#dp .secrow>span:first-child{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.secbtns{display:flex;align-items:center;gap:10px}
+#dp .secbtns button{width:46px;height:46px;padding:0;margin:0;flex:none;display:grid;place-items:center;border-radius:50%;font-size:0;color:var(--acc);border:1.5px solid color-mix(in srgb,var(--acc) 55%,transparent);background:color-mix(in srgb,var(--acc) 9%,transparent);box-shadow:0 0 12px color-mix(in srgb,var(--acc) 12%,transparent)}
+#dp .secbtns button .i{width:22px;height:22px}
+#dp .secbtns button:active{transform:scale(.93)}
+#dp #rf.spin .i{animation:pfspin 1.1s linear}
+@keyframes pfspin{to{transform:rotate(360deg)}}
+#dp .rrow{display:flex;align-items:center;gap:4px;margin:0 0 8px;padding:2px 4px 2px 2px;border-radius:18px;border:1px solid color-mix(in srgb,var(--acc) 16%,transparent);background:color-mix(in srgb,var(--card) 72%,transparent)}
+#dp .rrow:has(.rp.on){border-color:color-mix(in srgb,var(--acc) 55%,transparent);background:linear-gradient(150deg,color-mix(in srgb,var(--acc) 17%,var(--card)),var(--card));box-shadow:inset 0 0 16px color-mix(in srgb,var(--acc) 9%,transparent),0 0 14px color-mix(in srgb,var(--acc) 14%,transparent)}
+#dp .rrow .rp{border-radius:16px;padding:12px 12px;font-weight:600}
+#dp .rrow .rp .i{color:var(--acc)}
+#dp #extb,#dp #conb{display:flex;align-items:center;gap:14px;width:100%;margin:0 0 10px;padding:13px 16px;border-radius:18px;border:1px solid color-mix(in srgb,var(--acc) 24%,transparent);background:linear-gradient(150deg,color-mix(in srgb,var(--acc) 12%,var(--card)),color-mix(in srgb,var(--card) 92%,#000));box-shadow:inset 0 0 16px color-mix(in srgb,var(--acc) 6%,transparent);font-weight:600}
+#dp #extb .i,#dp #conb .i{color:var(--acc);filter:drop-shadow(0 0 5px color-mix(in srgb,var(--acc) 40%,transparent))}
+#dp #extb[hidden],#dp #conb[hidden]{display:none}
+/* fixed50: экраны расширений/профиля/настроек — на весь экран, без верхней полосы с крестиком и названием; назад — системной кнопкой/жестом */
+#adm{padding-top:env(safe-area-inset-top)}
+#adm .ah{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:10px;left:auto;padding:0;border:0;background:none;gap:0;z-index:3;pointer-events:none}
+#adm .ah #admx,#adm .ah #admt{display:none}
+#adm .ah #musq{pointer-events:auto}
+#adm:has(#musq:not([hidden])) #admb{padding-top:64px}
+/* кнопки на экране дерева репозиториев */
+.trbtns{position:fixed;right:16px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;z-index:4}
+.trb{width:54px;height:54px;padding:0;display:grid;place-items:center;border-radius:50%;color:var(--acc);border:1.5px solid color-mix(in srgb,var(--acc) 55%,transparent);background:color-mix(in srgb,var(--card) 80%,transparent);box-shadow:0 6px 18px rgba(0,0,0,.45),0 0 14px color-mix(in srgb,var(--acc) 14%,transparent)}
+.trb.p{background:var(--acc);color:var(--accink,#04231b);border-color:var(--acc)}
+.trb .i{width:24px;height:24px}.trb:active{transform:scale(.93)}
 `);
