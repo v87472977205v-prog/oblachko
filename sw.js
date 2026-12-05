@@ -2,7 +2,7 @@
    fixed49: файлы в кэш кладутся по одному и недогруженный файл больше НЕ ломает установку новой версии
    (раньше cache.addAll отказывал целиком, если хоть одного файла из модули.js не было в репозитории, — и приложение молча оставалось на старой версии). */
 importScripts('модули.js');
-const V='oblachko-v150',SHELL=['модули.js', ...self.OBLACHKO_MODULES, './', 'index.html', 'manifest.webmanifest', 'lock-hero.jpg', 'icon-v4-192.png', 'icon-v4-512.png', 'icon-v4-maskable-512.png', 'apple-touch-icon-v4.png'];
+const V='oblachko-v151',SHELL=['модули.js', ...self.OBLACHKO_MODULES, './', 'index.html', 'manifest.webmanifest', 'lock-hero.jpg', 'icon-v4-192.png', 'icon-v4-512.png', 'icon-v4-maskable-512.png', 'apple-touch-icon-v4.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

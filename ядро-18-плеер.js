@@ -74,7 +74,8 @@ async function playAt(i,auto=true,resume=false,force=false){
   /* листаем туда-сюда: загрузки музыки, которые уже не нужны, не должны тянуть канал */
   for(const j of DLJ.values())if(j.aud&&j.f.id!==f.id)j.pre=true;
   pfPlan();
-  showPl(true);markPlaying();setPlBtn();{const n=dispName(f.name),m=n.match(/^(.+?)\s+[-–—]\s+(.+)$/);$('#pt').textContent=m?m[2]:n;$('#partist').textContent=m?m[1]:'';$('#partist').hidden=!m}cvShow(f);$('#pseek').value=0;$('#pcur').textContent='0:00';$('#pdur').textContent='…';
+  showPl(true);try{cvPlayer(f)}catch(e){}   /* fixed51: обложка (или её заготовка) сразу, а не зелёный квадрат до первой загрузки */
+  markPlaying();setPlBtn();{const n=dispName(f.name),m=n.match(/^(.+?)\s+[-–—]\s+(.+)$/);$('#pt').textContent=m?m[2]:n;$('#partist').textContent=m?m[1]:'';$('#partist').hidden=!m}cvShow(f);$('#pseek').value=0;$('#pcur').textContent='0:00';$('#pdur').textContent='…';
   try{
     /* зашифрованный репозиторий без ключа (после перезапуска): просим пароль, а не падаем; пока приложение свёрнуто — ждём, когда его откроют */
     if(f.enc&&!KEYS[f.repo]){
@@ -283,7 +284,7 @@ function eqLoop(t){
 }
 function startEq(){const cs=getComputedStyle(document.documentElement);eCol=cs.getPropertyValue('--acc').trim()||eCol;eBg=cs.getPropertyValue('--bg').trim()||eBg;requestAnimationFrame(()=>{fitEq();if(!eraf)eraf=requestAnimationFrame(eqLoop)})}
 function stopEq(){if(eraf)cancelAnimationFrame(eraf);eraf=0}
-function expandPl(){const el=$('#pl');if(el.classList.contains('full'))return;el.classList.add('full');el.style.transform='';el.style.transition='';startEq()}
+function expandPl(){const el=$('#pl');if(el.classList.contains('full'))return;el.classList.add('full');el.style.transform='';el.style.transition='';startEq();try{const f=pi>=0&&pq[pi];if(f&&typeof cvPlayer==='function')cvPlayer(f)}catch(e){}}   /* fixed51 */
 function collapsePl(){const el=$('#pl');el.classList.remove('full');el.style.transform='';el.style.transition='';stopEq()}
 $('#pcol').onclick=collapsePl;
 $('#eq').onclick=()=>{if(loadingTrack){if(Date.now()-loadT0>4000)retryTrack();return}if(au.paused)au.play().catch(()=>{});else{HOLD=true;au.pause()}};

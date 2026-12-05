@@ -32,27 +32,34 @@ document.addEventListener('click',()=>{if(ready)guard()},true);
 document.addEventListener('pointerdown',()=>{if(ready&&guarded&&hIdx()<HB)hFill()},true);
 document.addEventListener('touchstart',()=>{if(ready)guard()},{capture:true,passive:true});   /* fixed50: страховка истории и по касанию */
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&guarded)history.back()});   /* Esc = «назад» (экраны больше без крестика) */
+/* fixed51: ОШИБКА ВНУТРИ ОБРАБОТЧИКА БОЛЬШЕ НЕ ВЫБРАСЫВАЕТ ИЗ ПРИЛОЖЕНИЯ.
+   Раньше, если любая ветка ниже (закрытие экрана, render() и т.п.) бросала исключение, до hFill() дело не доходило — запас записей истории не пополнялся,
+   и через несколько нажатий «назад» браузер уходил со страницы (приложение «закрывалось»). Теперь вся логика в try/catch, а hFill() выполняется всегда.
+   Выход из приложения — только на главной странице и после подтверждения. */
 window.addEventListener('popstate',e=>{
   if(!guarded)return;
   const st=e.state;if(st&&st.g!=='s')return;
-  const i=st?st.i:-1;
-  /* fixed50: открытое окошко выбора / диалог / просмотр фото / запись звука закрывается ПЕРВЫМ — экран под ним остаётся */
-  const ov=document.querySelector('#ntlb,#pfpw,#ntrec,#ntsh');
-  if(ov){if(ov.id==='ntrec'){const c=ov.querySelector('#ntrc');if(c)c.click();else ov.remove()}else ov.remove();hFill();return}
-  if($('#pl').classList.contains('full'))collapsePl();
-  else if(!$('#kpick').hidden)kpBack();
-  else if(!$('#adm').hidden){if(GYM.on)gymBack();else $('#admx').onclick()}
-  else if(!$('#rmn').hidden)$('#rmn').hidden=true;
-  else if(!$('#drawer').hidden)closeDrawer();
-  else if(!$('#sortm').hidden)$('#sortm').hidden=true;
-  else if(!$('#fltm').hidden)$('#fltm').hidden=true;
-  else if(!$('#pick').hidden)$('#pick').hidden=true;
-  else if(!$('#vw').hidden&&!$('#vmenu').hidden)$('#vmenu').hidden=true;
-  else if(!$('#vw').hidden)closeV();
-  else if(selMode)exitSel();
-  else if(showSetup&&ready){showSetup=false;show()}
-  else if($('#q').value){$('#q').value='';render()}
-  else if(cur){cur=parentPath(cur);render()}
-  else if(confirm('Вы точно хотите выйти из приложения?')){guarded=false;history.go(-(i+1));return}
+  const i=st?st.i:-1;let leave=false;
+  try{
+    /* открытое окошко выбора / диалог / просмотр фото / запись звука закрывается ПЕРВЫМ — экран под ним остаётся */
+    const ov=document.querySelector('#ntlb,#pfpw,#ntrec,#ntsh');
+    if(ov){if(ov.id==='ntrec'){const c=ov.querySelector('#ntrc');if(c)c.click();else ov.remove()}else ov.remove()}
+    else if($('#pl').classList.contains('full'))collapsePl();
+    else if(!$('#kpick').hidden)kpBack();
+    else if(!$('#adm').hidden){if(GYM.on)gymBack();else $('#admx').onclick()}
+    else if(!$('#rmn').hidden)$('#rmn').hidden=true;
+    else if(!$('#drawer').hidden)closeDrawer();
+    else if(!$('#sortm').hidden)$('#sortm').hidden=true;
+    else if(!$('#fltm').hidden)$('#fltm').hidden=true;
+    else if(!$('#pick').hidden)$('#pick').hidden=true;
+    else if(!$('#vw').hidden&&!$('#vmenu').hidden)$('#vmenu').hidden=true;
+    else if(!$('#vw').hidden)closeV();
+    else if(selMode)exitSel();
+    else if(showSetup&&ready){showSetup=false;show()}
+    else if($('#q').value){$('#q').value='';render()}
+    else if(cur){cur=parentPath(cur);render()}
+    else if(confirm('Вы точно хотите выйти из приложения?'))leave=true;
+  }catch(x){try{console.error('назад:',x)}catch(_){}}
+  if(leave){guarded=false;const k=hIdx();history.go(-((k<0?i:k)+1));return}
   hFill();
 });
