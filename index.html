@@ -858,6 +858,58 @@ body.shv #vrm,body.shv #vmore,body.shv #smv,body.shv #srm,body.shv #gearb,body.s
 .shi{height:50px;line-height:50px;text-align:center;scroll-snap-align:center;font-size:16px;color:var(--mute);cursor:pointer;transition:color .12s,transform .12s}
 .shi.on{color:var(--ink);font-weight:700;transform:scale(1.08)}
 .shsum{text-align:center;min-height:36px;margin:2px 0 0}
+
+/* Обновлённый слой интерфейса — только оформление. Ядро, структура и логика загрузки файлов не меняются. */
+:root{--bg:#071310;--card:#101d19;--ink:#eef7f2;--mute:#9aafa5;--line:rgba(191,226,210,.14);--acc:#8de1bc;--accink:#092118;--bad:#ff938b;--radius:16px}
+html{scroll-behavior:smooth}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.005em}
+body::before{opacity:.42;background-size:auto,auto}
+header{position:sticky;top:0;z-index:6;max-width:100%;padding:14px max(20px,calc((100vw - 1020px)/2));background:rgba(6,18,15,.84);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+header h1{font-size:19px;font-weight:750;letter-spacing:.02em}
+main,section{max-width:1020px;padding:26px 22px 100px}
+h2{font-size:18px;letter-spacing:-.02em;margin:22px 0 10px}
+button,.btn{border-radius:12px;transition:transform .16s ease,background .16s ease,border-color .16s ease,box-shadow .16s ease}
+button:hover,.btn:hover{border-color:rgba(141,225,188,.55);background:#1a3028;transform:translateY(-1px)}
+button.p,.btn.p{box-shadow:0 6px 20px rgba(79,194,146,.14)}
+button.p:hover,.btn.p:hover{background:#a5f0cb;box-shadow:0 9px 26px rgba(79,194,146,.22)}
+input,select{border-radius:12px;background:rgba(16,29,25,.9);border-color:var(--line);transition:border-color .16s,box-shadow .16s}
+input:focus,select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(141,225,188,.13)}
+.f{padding:12px 14px;border-radius:15px;background:linear-gradient(135deg,rgba(18,34,28,.96),rgba(13,25,21,.92));border-color:rgba(191,226,210,.11);transition:transform .16s,border-color .16s,background .16s}
+.f:hover{transform:translateY(-2px);border-color:rgba(141,225,188,.34);background:#152820}
+.th{width:66px;height:66px;border-radius:12px;background:#0b1713}
+.chip{border:1px solid transparent}.chip:hover{background:#1a3028}
+#st,#sst{padding-top:4px}
+details{padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:rgba(13,25,21,.72)}
+#toast{border:1px solid rgba(141,225,188,.25);border-radius:14px;box-shadow:0 18px 55px rgba(0,0,0,.35);backdrop-filter:blur(16px)}
+#up{border:1px solid rgba(141,225,188,.23);border-radius:16px;box-shadow:0 18px 48px rgba(0,0,0,.3)}
+#pw{backdrop-filter:blur(12px)}
+@media(min-width:800px){main,section{padding-top:34px}#list,#files{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:4px 12px}}
+@media(max-width:600px){header{padding:12px 16px}main,section{padding:18px 15px 90px}.f{padding:10px 11px}.th{width:56px;height:56px}button,.btn{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+/* Маленькие экраны часов: крупные зоны касания, компактные карточки, без тяжёлых эффектов. */
+@media(max-width:380px){
+  body{font-size:14px;line-height:1.35;letter-spacing:0}
+  header{position:relative;padding:9px 10px;background:#071310}
+  header h1{font-size:16px}
+  main,section{padding:12px 10px 72px}
+  h2{font-size:15px;margin:14px 0 7px}
+  button,.btn{padding:9px 10px;min-height:40px;font-size:13px}
+  input,select{padding:9px 10px;font-size:16px}
+  .f{gap:8px;margin:6px 0;padding:8px;border-radius:12px}
+  .th{width:46px;height:46px;border-radius:9px}
+  .m{font-size:11px}
+  .chips{gap:4px}
+  .chip{padding:6px 9px;font-size:12px}
+  #up,#toast{left:7px!important;right:7px!important;max-width:none!important}
+  #top{gap:4px}
+  #vw #vtop{padding-left:4px;padding-right:4px}
+  .ib{width:40px;height:40px}
+  .ar{width:34px;height:54px}
+  .f:hover,button:hover,.btn:hover{transform:none}
+}
+@media(max-height:480px){#splash{display:none!important}main,section{padding-top:8px;padding-bottom:55px}.stmain{padding-top:8px}}
+@media(prefers-reduced-motion:reduce){body::before{display:none}}
+
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-v4-192.png" type="image/png">
@@ -977,6 +1029,7 @@ body.shv #vrm,body.shv #vmore,body.shv #smv,body.shv #srm,body.shv #gearb,body.s
 <div id="pick" hidden><div id="pickl"></div></div>
 
 
+<script src="совместимость-старый-Android.js"></script>
 <script src="модули.js"></script>
 <script>
 /* Загрузчик модулей: подключает файлы из модули.js строго по порядку (так же, как один большой скрипт). Код приложения лежит в файлах ядро-*, расширение-*, функция-* (в корне проекта, без папок) — см. документацию, раздел 17. */
