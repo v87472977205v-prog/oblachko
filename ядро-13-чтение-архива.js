@@ -26,11 +26,33 @@ const encOn=r=>!!(r&&encOf(r)&&encOf(r).on);
 const needKey=r=>!!(r&&encOf(r)&&!KEYS[r]&&files.some(f=>f.repo===r&&f.enc));
 const capName=f=>f.enc?'🔐'+f.encName:f.name;
 async function encName(r,f){return b64e(await aesE(KEYS[r],te.encode(JSON.stringify({n:f.name,m:f.type||''}))))}
+const ENC_CH=1<<20;
+const encSizeOf=len=>4+len+Math.max(1,Math.ceil(len/ENC_CH))*32;
+const readBlobBytes=b=>b.arrayBuffer?b.arrayBuffer():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error||new Error('Не удалось прочитать часть файла'));r.readAsArrayBuffer(b)});
 async function encBytes(r,f){
-  const key=KEYS[r],CH=1<<20,len=f.size,n=Math.max(1,Math.ceil(len/CH)),out=new Uint8Array(4+len+n*32),dv=new DataView(out.buffer);
+  const key=KEYS[r],len=f.size,n=Math.max(1,Math.ceil(len/ENC_CH)),out=new Uint8Array(encSizeOf(len)),dv=new DataView(out.buffer);
   out.set([84,71,69,50]);let p=4;
-  for(let i=0;i<n;i++){const part=new Uint8Array(await f.slice(i*CH,(i+1)*CH).arrayBuffer()),c=await aesE(key,part,chunkAad(i,n));dv.setUint32(p,c.length);out.set(c,p+4);p+=4+c.length}
+  for(let i=0;i<n;i++){const part=new Uint8Array(await readBlobBytes(f.slice(i*ENC_CH,(i+1)*ENC_CH))),c=await aesE(key,part,chunkAad(i,n));dv.setUint32(p,c.length);out.set(c,p+4);p+=4+c.length}
+  if(p!==out.length)throw new Error('Ошибка сборки шифрованного файла');
   return out;
+}
+/* Шифрование для больших файлов — потоковое, с тем же форматом TGE2, что и encBytes.
+   В памяти находится один кусок (~1 МиБ), а не целая копия видео/архива. */
+function encStream(r,f){
+  if(!window.ReadableStream)throw new Error('Этот браузер не поддерживает потоковое шифрование больших файлов. Откройте сайт в актуальном Chrome.');
+  const key=KEYS[r],len=f.size,n=Math.max(1,Math.ceil(len/ENC_CH));let i=0,head=false,stopped=false;
+  return new ReadableStream({
+    pull:async function(c){
+      if(stopped)return;
+      try{
+        if(!head){head=true;c.enqueue(new Uint8Array([84,71,69,50]));return}
+        if(i>=n){stopped=true;c.close();return}
+        const k=i++,raw=new Uint8Array(await readBlobBytes(f.slice(k*ENC_CH,Math.min((k+1)*ENC_CH,len)))),cipher=await aesE(key,raw,chunkAad(k,n));
+        const frame=new Uint8Array(4+cipher.length);new DataView(frame.buffer).setUint32(0,cipher.length);frame.set(cipher,4);c.enqueue(frame);
+      }catch(e){stopped=true;c.error(e)}
+    },
+    cancel:function(){stopped=true}
+  });
 }
 async function decBlob(f,parts){
   const key=KEYS[f.repo];if(!key)throw new Error('Нет ключа шифрования');

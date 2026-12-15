@@ -28,6 +28,8 @@
    ║                                                                                      ║
    ║  Журнал: v81 — CONC 3→2, MAXA 3→5, переподключение при зависании, сторожевые таймеры. ║
    ║  v85 — только текст сообщения о закрытом доступе в enqueue (логика не менялась).      ║
+   ║  fixed54 — по явному разрешению владельца: большие зашифрованные файлы шифруются     ║
+   ║  потоком в формате TGE2; очередь/параллельность/повторы/таймауты не менялись.        ║
    ╚══════════════════════════════════════════════════════════════════════════════════════╝ */
 /* ---- загрузка: очередь, 2 файла одновременно, повторы, защита от зависаний ---- */
 const CONC=2,MAXA=5;let UQ=[],UF=[],needRef=false,rt=0,wl=null,_rc=null,_rcAt=0;
@@ -218,10 +220,9 @@ async function runJob(it){
       ulog(pv!==undefined?'Получен номер загрузки':'Номер загрузки не получен за 5 с, иду без него');
       job.pid=pv!==undefined;
       if(pv!==undefined)U.byPid.set(String(pv),job);
-      const big=f.size>1.5e8&&!it.enc;
-      if(it.enc&&f.size>3e8)throw new Error('Файл больше 300 МБ нельзя зашифровать');
-      ulog(it.enc?'Шифрую и читаю файл…':big?'Большой файл: отправляю потоком':'Читаю файл…');
-      let data=it.enc?(f.size>3e7?await encBytes(it.repo,f):await encMutex(()=>encBytes(it.repo,f))):big?f.stream():new Uint8Array(await f.arrayBuffer());
+      const encSize=it.enc?encSizeOf(f.size):f.size,big=encSize>1.5e8;
+      ulog(it.enc?(big?'Шифрую и отправляю большим файлом потоком':'Шифрую и читаю файл…'):big?'Большой файл: отправляю потоком':'Читаю файл…');
+      let data=it.enc?(big?encStream(it.repo,f):f.size>3e7?await encMutex(()=>encBytes(it.repo,f)):await encBytes(it.repo,f)):big?f.stream():new Uint8Array(await f.arrayBuffer());
       ulog('Файл подготовлен, отправляю в Telegram');
       const ctl=new AbortController();job.ctl=ctl;
       let kill;const dead=new Promise((_,rej)=>{kill=rej});dead.catch(()=>{});
@@ -235,7 +236,7 @@ async function runJob(it){
       },3000);
       const eN=it.enc?await encName(it.repo,f):null;
       const o={caption:caption(no,it.path,eN?'🔐'+eN:f.name,it.repo),fileName:eN?'enc'+no+'.bin':f.name,signal:ctl.signal};
-      if(big)o.fileSize=f.size;
+      if(big)o.fileSize=encSize;
       if(pv!==undefined)o.progressId=pv;
       const sp=withChat(()=>client.sendDocument(S.chat,data,o));sp.catch(()=>{});
       /* файл дошёл до 100%, а ответа Telegram всё нет: не ждём вслепую, а заглядываем в канал — если файл уже там, считаем его загруженным */
