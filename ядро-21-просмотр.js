@@ -76,7 +76,7 @@ async function showAt(i,dir){
   const isImg=f.mime.startsWith('image/');
   stg.style.touchAction=isImg?'none':'auto';
   stg.innerHTML='<div class="vl">Загрузка…</div>';
-  if(f.size>1e9){stg.innerHTML='<div class="vl">Файл больше 1 ГБ: здесь его не открыть.<br>Откройте его в Telegram по номеру.</div>';return}
+  if(f.size>1e9&&!f.mime.startsWith('video/')&&!isUnk(f.mime)){stg.innerHTML='<div class="vl">Предпросмотр файлов этого типа больше 1 ГБ отключён, чтобы не переполнить память устройства.<br>Нажмите «Скачать».</div>';return}
   const bigV=f.size>8e7&&!C.has(f.id);
   let dp=null;
   if(bigV){

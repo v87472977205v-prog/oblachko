@@ -26,8 +26,11 @@ let guarded=false;const HB=6;
 /* в истории браузера держим запас записей: каждое нажатие «назад» съедает одну, а мы тут же докладываем новую.
    Даже если браузер пропустит часть записей, приложение остаётся на странице и просто идёт на шаг назад по пути. */
 const hIdx=()=>{const st=history.state;return st&&st.g==='s'?st.i:-1};
-function hFill(){try{let i=hIdx();while(i<HB){i++;history.pushState({g:'s',i},'')}}catch(e){guarded=false}}
-function guard(){if(!guarded)guarded=true;if(hIdx()<HB)hFill()}
+function hFill(){try{let i=hIdx();if(i<0){history.pushState({g:'s',i:0},'',location.href);i=0}while(i<HB){i++;history.pushState({g:'s',i},'',location.href)}}catch(e){guarded=false}}
+function guard(){guarded=true;if(hIdx()<HB)hFill()}
+/* Ставим барьер сразу и повторно после возврата из фона: на старых WebView пачка быстрых BACK-событий
+   могла успеть съесть весь заранее созданный запас записей. */
+guard();window.addEventListener('pageshow',guard);setInterval(()=>{if(ready&&(!guarded||hIdx()<HB))guard()},900);
 document.addEventListener('click',()=>{if(ready)guard()},true);
 document.addEventListener('pointerdown',()=>{if(ready&&guarded&&hIdx()<HB)hFill()},true);
 document.addEventListener('touchstart',()=>{if(ready)guard()},{capture:true,passive:true});   /* fixed50: страховка истории и по касанию */
@@ -35,9 +38,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&guarded)history.bac
 /* fixed51: ОШИБКА ВНУТРИ ОБРАБОТЧИКА БОЛЬШЕ НЕ ВЫБРАСЫВАЕТ ИЗ ПРИЛОЖЕНИЯ.
    Раньше, если любая ветка ниже (закрытие экрана, render() и т.п.) бросала исключение, до hFill() дело не доходило — запас записей истории не пополнялся,
    и через несколько нажатий «назад» браузер уходил со страницы (приложение «закрывалось»). Теперь вся логика в try/catch, а hFill() выполняется всегда.
-   fixed52: на главном экране подтверждение выхода убрано; обработчик всегда восстанавливает запас записей истории. */
+   fixed53: на главном экране подтверждение выхода убрано; обработчик всегда восстанавливает запас записей истории. */
 window.addEventListener('popstate',e=>{
-  if(!guarded){if(!ready)return;guarded=true;}
+  guarded=true;
+  hFill(); /* немедленно возвращаем запись истории, не дожидаясь обработки интерфейса */
   const st=e.state;
   const i=st&&st.g==='s'?st.i:-1;
   try{
