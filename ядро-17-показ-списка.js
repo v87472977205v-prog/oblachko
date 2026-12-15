@@ -11,13 +11,20 @@ const obs=new IntersectionObserver(es=>es.forEach(async e=>{
   const f=files.find(x=>x.id==e.target.dataset.th);
   try{e.target.innerHTML=thumb(f,await urlOf(f))}catch(x){}e.target.classList.add('ok');
 }),{rootMargin:'200px'});
+const pvThumbObs=new IntersectionObserver(es=>es.forEach(async e=>{
+  if(!e.isIntersecting)return;const el=e.target;pvThumbObs.unobserve(el);
+  if(U.on||loadingTrack){setTimeout(()=>{if(el.isConnected)pvThumbObs.observe(el)},3500);return}
+  const f=files.find(x=>String(x.id)===String(el.dataset.vth));if(!f)return;
+  try{const u=await pvThumbnail(f);if(u&&el.isConnected)el.innerHTML='<img alt="" src="'+u+'">'}catch(x){}
+  el.classList.add('ok');
+}),{rootMargin:'260px'});
 let AM=false,GR=true;
 const hueOf=n=>{let h=0;for(let i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))>>>0;return h};
 const coverStyle=n=>{const h=hueOf(n),a=146+h%34,l1=24+(h>>3)%10,l2=10+(h>>5)%7;return`background:linear-gradient(145deg,hsl(${a} 32% ${l1}%),hsl(${a+14} 38% ${l2}%))`};
 function fileRow(f,showPath){
   const s=sel.has(f.id)?' sel':'',aud=isAud(f),mediaT=f.mime.startsWith('image/')||f.mime.startsWith('video/');
-  const img=(f.mime.startsWith('image/')&&f.size<=8e6)||(f.mime.startsWith('video/')&&f.size<=25e6);
-  const th=aud?`<div class="th cov" data-cv="${f.id}" style="${coverStyle(f.name)}">${covInner(f.id)}</div>`:`<div class="th" ${img?`data-th="${f.id}"`:''}>${esc(ext(f.name))}</div>`;
+  const vid=f.mime.startsWith('video/'),img=f.mime.startsWith('image/')&&f.size<=8e6;
+  const th=aud?`<div class="th cov" data-cv="${f.id}" style="${coverStyle(f.name)}">${covInner(f.id)}</div>`:vid?`<div class="th vth" data-vth="${f.id}">${esc(ext(f.name)||'VIDEO')}</div>`:`<div class="th" ${img?`data-th="${f.id}"`:''}>${esc(ext(f.name))}</div>`;
   if(GR){
     const cap=mediaT?`<div class="cap"><div class="tn">${esc(f.name)}</div></div>`:`<div class="tn">${esc(f.name)}</div><div class="m">${showPath?esc(f.path||'Корень'):size(f.size)}</div>`;
     return`<div class="tile${mediaT?' media':''}${s}" data-o="${f.id}">${th}<span class="ck">✓</span>${cap}</div>`;
@@ -79,6 +86,7 @@ function render(){
   $('#pbtn').hidden=!(audioList().length||pi>=0||lastAud()||shSaved());
   markPlaying();
   document.querySelectorAll('[data-th]').forEach(el=>{const ff=files.find(x=>x.id==el.dataset.th);if(ff&&C.has(ff.id))el.innerHTML=thumb(ff,C.get(ff.id));else obs.observe(el)});
+  document.querySelectorAll('[data-vth]').forEach(el=>{const u=typeof pvThumbUrl==='function'?pvThumbUrl(String(el.dataset.vth)+'@'+String((files.find(x=>String(x.id)===String(el.dataset.vth))||{}).repo||'')):null;if(u)el.innerHTML='<img alt="" src="'+u+'">';else pvThumbObs.observe(el)});
   document.querySelectorAll('[data-cv]').forEach(el=>{const ff=files.find(x=>x.id==el.dataset.cv);if(ff&&!COV.has(ff.id))cvObs.observe(el)});
   try{appEmit('render')}catch(e){}
 }

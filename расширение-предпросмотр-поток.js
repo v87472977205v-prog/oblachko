@@ -54,18 +54,60 @@ if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=
   const f=PV_FILES.get(d.token);
   Promise.resolve().then(()=>{if(!f)throw new Error('Ссылка на предпросмотр истекла');return pvRead(f,d.offset,d.length)}).then(b=>{const x=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);p.postMessage({ok:true,buffer:x},[x])},x=>{try{p.postMessage({ok:false,error:err(x)})}catch(z){}});
 });
-async function pvOpen(f){
-  if(!f||!f.mime||!f.mime.startsWith('video/')||!navigator.serviceWorker||!navigator.serviceWorker.controller)return false;
-  if(f.enc&&!KEYS[f.repo])return false;
-  const rawSize=f.size,plainSize=f.enc?pvPlainSize(rawSize):rawSize;
-  if(!Number.isSafeInteger(plainSize)||plainSize<=0)return false;
-  if(f.enc){const h=await pvRaw(f,0,4);if(h[0]!==84||h[1]!==71||h[2]!==69||h[3]!==50)return false}
-  pvClose();const token=pvRandom();PV_TOKEN=token;PV_FILES.set(token,f);
+const PV_THUMBS=new Map(),PV_THUMB_PENDING=new Map();
+async function pvRoute(f){
+  if(!f||!f.mime||!f.mime.startsWith('video/')||!navigator.serviceWorker||!navigator.serviceWorker.controller)return null;
+  if(f.enc&&!KEYS[f.repo])return null;
+  const plainSize=f.enc?pvPlainSize(f.size):f.size;
+  if(!Number.isSafeInteger(plainSize)||plainSize<=0)return null;
+  if(f.enc){const h=await pvRaw(f,0,4);if(h[0]!==84||h[1]!==71||h[2]!==69||h[3]!==50)return null}
+  const token=pvRandom();PV_FILES.set(token,f);
   const u=new URL('__obl_video/'+token,location.href);u.searchParams.set('s',String(plainSize));u.searchParams.set('m',f.mime||'video/mp4');
-  const v=document.createElement('video');v.controls=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('preload','metadata');v.src=u.href;
-  v.addEventListener('error',()=>{if(PV_TOKEN===token)say('Поток прервался. Проверьте соединение и откройте видео ещё раз.',1)});
+  return{token,url:u.href};
+}
+async function pvOpen(f){
+  const route=await pvRoute(f);if(!route)return false;
+  pvClose();PV_FILES.set(route.token,f);PV_TOKEN=route.token;
+  const v=document.createElement('video');v.controls=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('preload','metadata');v.src=route.url;
+  v.addEventListener('error',()=>{if(PV_TOKEN===route.token)say('Поток прервался. Проверьте соединение и откройте видео ещё раз.',1)});
   stg.innerHTML='';stg.appendChild(v);$('#vw').classList.add('nz');stg.style.touchAction='auto';bindVideoPos(v,f);
   v.play().catch(()=>{});
   return true;
 }
-function pvClose(){if(PV_TOKEN){const f=PV_FILES.get(PV_TOKEN);PV_FILES.delete(PV_TOKEN);if(f)for(const k of Array.from(PV_CHUNKS.keys()))if(k.indexOf(String(f.id)+':')===0)PV_CHUNKS.delete(k);PV_TOKEN=''} }
+function pvClose(token){
+  const ids=token?[token]:Array.from(PV_FILES.keys());
+  for(const id of ids){const f=PV_FILES.get(id);PV_FILES.delete(id);if(f)for(const k of Array.from(PV_CHUNKS.keys()))if(k.indexOf(String(f.id)+':')===0)PV_CHUNKS.delete(k);if(PV_TOKEN===id)PV_TOKEN=''}
+}
+function pvThumbUrl(id){
+  const u=PV_THUMBS.get(id);if(!u)return null;PV_THUMBS.delete(id);PV_THUMBS.set(id,u);return u;
+}
+function pvRememberThumb(id,blob){
+  const old=PV_THUMBS.get(id);if(old)try{URL.revokeObjectURL(old)}catch(e){}
+  PV_THUMBS.set(id,URL.createObjectURL(blob));
+  while(PV_THUMBS.size>40){const k=PV_THUMBS.keys().next().value,u=PV_THUMBS.get(k);PV_THUMBS.delete(k);try{URL.revokeObjectURL(u)}catch(e){}}
+  return PV_THUMBS.get(id);
+}
+function pvCanvasBlob(c){return new Promise((ok,no)=>{
+  if(c.toBlob){c.toBlob(b=>b?ok(b):no(new Error('Не удалось получить кадр')),'image/jpeg',.7);return}
+  try{const s=c.toDataURL('image/jpeg',.7).split(',')[1],raw=atob(s),a=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)a[i]=raw.charCodeAt(i);ok(new Blob([a],{type:'image/jpeg'}))}catch(e){no(e)}
+})}
+async function pvThumbnailLoad(f){
+  const id=String(f.id)+'@'+String(f.repo||''),mem=pvThumbUrl(id);if(mem)return mem;
+  try{const old=await idbOp('v','readonly',s=>s.get(id));if(old&&old.blob)return pvRememberThumb(id,old.blob)}catch(e){}
+  const route=await pvRoute(f);if(!route)return null;
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='metadata';v.setAttribute('playsinline','');
+  v.style.cssText='position:fixed;left:-10000px;top:0;width:240px;height:140px;opacity:0;pointer-events:none';document.body.appendChild(v);
+  try{
+    await new Promise((resolve,reject)=>{let t=setTimeout(()=>reject(new Error('Таймаут чтения видео')),18000);v.onloadedmetadata=()=>{clearTimeout(t);resolve()};v.onerror=()=>{clearTimeout(t);reject(new Error('Формат видео не поддерживается'))};v.src=route.url});
+    const target=isFinite(v.duration)&&v.duration>0?Math.min(.8,Math.max(.05,v.duration*.08)):.1;
+    if(target>0)await new Promise((resolve,reject)=>{let done=false,t=setTimeout(()=>{if(!done){done=true;reject(new Error('Таймаут кадра'))}},12000);v.onseeked=()=>{if(!done){done=true;clearTimeout(t);resolve()}};try{v.currentTime=target;if(v.readyState>=2)setTimeout(()=>{if(!done&&v.currentTime===target){done=true;clearTimeout(t);resolve()}},500)}catch(e){clearTimeout(t);reject(e)}});
+    if(!v.videoWidth||!v.videoHeight)throw new Error('Кадр видео пока недоступен');
+    const c=document.createElement('canvas'),scale=Math.min(240/v.videoWidth,140/v.videoHeight,1);c.width=Math.max(1,Math.round(v.videoWidth*scale));c.height=Math.max(1,Math.round(v.videoHeight*scale));c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+    const blob=await pvCanvasBlob(c);try{await idbOp('v','readwrite',s=>s.put({id,blob,t:Date.now()}))}catch(e){}
+    return pvRememberThumb(id,blob);
+  }finally{try{v.pause();v.removeAttribute('src');v.load();v.remove()}catch(e){}pvClose(route.token)}
+}
+function pvThumbnail(f){
+  const key=String(f.id)+'@'+String(f.repo||'');if(PV_THUMB_PENDING.has(key))return PV_THUMB_PENDING.get(key);
+  const p=pvThumbnailLoad(f).finally(()=>PV_THUMB_PENDING.delete(key));PV_THUMB_PENDING.set(key,p);return p;
+}

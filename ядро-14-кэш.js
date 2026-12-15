@@ -32,7 +32,7 @@ function idb(){
   _db=new Promise((ok,no)=>{
     let done=false;const tm=setTimeout(()=>{if(!done){done=true;_db=null;no(new Error('IndexedDB не отвечает'))}},5000);
     try{
-      const q=indexedDB.open('cloudcache',2);
+      const q=indexedDB.open('cloudcache',3);
       q.onupgradeneeded=e=>{
         const d=q.result,tx=q.transaction;
         if(!d.objectStoreNames.contains('f'))d.createObjectStore('f',{keyPath:'id'});
@@ -41,6 +41,7 @@ function idb(){
           const a=d.createObjectStore('a',{keyPath:'id'});
           if(e.oldVersion>0)tx.objectStore('f').openCursor().onsuccess=ev=>{const c=ev.target.result;if(c){const r=c.value;a.put({id:r.id,t:r.t||Date.now(),size:r.size||(r.blob&&r.blob.size)||0});c.continue()}};
         }
+        if(!d.objectStoreNames.contains('v'))d.createObjectStore('v',{keyPath:'id'});
       };
       q.onsuccess=()=>{clearTimeout(tm);if(done){try{q.result.close()}catch(e){}return}done=true;const d=q.result;d.onversionchange=()=>{try{d.close()}catch(e){}_db=null};ok(d)};
       q.onerror=()=>{clearTimeout(tm);if(done)return;done=true;_db=null;no(q.error)};
@@ -97,7 +98,7 @@ async function cacheReset(){
   for(const id of [...C.keys()]){if(keep.has(id))continue;try{URL.revokeObjectURL(C.get(id))}catch(e){}C.delete(id);CSZ.delete(id);BGV.delete(id)}
   WARM.clear();
   const before=await cacheInfo();
-  await idbTx(['f','a'],'readwrite',tx=>{tx.objectStore('f').clear();tx.objectStore('a').clear()});
+  await idbTx(['f','a','v'],'readwrite',tx=>{tx.objectStore('f').clear();tx.objectStore('a').clear();tx.objectStore('v').clear()});
   try{render()}catch(e){}
   try{pfPlan()}catch(e){}
   return before;

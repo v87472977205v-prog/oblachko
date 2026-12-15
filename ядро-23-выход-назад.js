@@ -9,7 +9,7 @@ async function doLogout(){
   jlog('out','');for(let n=0;n<8&&(JQ.length||jBusy);n++){await jflush();await sleep(200)}
   try{if(client){if(client.signOut)await client.signOut();else if(client.logOut)await client.logOut()}}catch(e){}
   try{Object.keys(localStorage).filter(k=>k.includes(PFX)||k==='tgm'||k==='tgun'||['tgmp','tglast','tgpos','tgspd','tgshm','tgtree','tgcttl','tgrawkeep','tgrawwhy','tgmode','tgquick','tgnpin','tgqord','tgqmus','tgadx'].includes(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
-  try{idbOp('f','readwrite',s=>s.clear());idbOp('a','readwrite',s=>s.clear());idbOp('m','readwrite',s=>s.clear())}catch(e){}try{BIO.e={};BIO.eno={};saveBio()}catch(e){}WARM.clear();
+  try{idbOp('f','readwrite',s=>s.clear());idbOp('a','readwrite',s=>s.clear());idbOp('m','readwrite',s=>s.clear());idbOp('v','readwrite',s=>s.clear())}catch(e){}try{BIO.e={};BIO.eno={};saveBio()}catch(e){}WARM.clear();
   S={};ready=false;showSetup=true;files=[];folders=[];cur='';C.clear();
   for(const i of['#aid','#ahash','#phone','#combo'])$(i).value='';drawCs();
   pq=[];pi=-1;openId=null;try{au.pause();au.removeAttribute('src')}catch(e){}
@@ -22,7 +22,7 @@ $('#out').onclick=async()=>{
 cPurge();setInterval(cPurge,3600e3);
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}  /* просим браузер не стирать кэш при нехватке места */
 /* ---- кнопка «назад»: шаг назад по интерфейсу; корневой экран никогда не закрывает приложение ---- */
-let guarded=false;const HB=6;
+let guarded=false;const HB=24;
 /* в истории браузера держим запас записей: каждое нажатие «назад» съедает одну, а мы тут же докладываем новую.
    Даже если браузер пропустит часть записей, приложение остаётся на странице и просто идёт на шаг назад по пути. */
 const hIdx=()=>{const st=history.state;return st&&st.g==='s'?st.i:-1};
