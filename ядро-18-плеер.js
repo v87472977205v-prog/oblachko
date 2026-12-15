@@ -226,9 +226,25 @@ au.addEventListener('seeked',msPos);au.addEventListener('ratechange',msPos);au.a
 au.addEventListener('play',()=>{HOLD=false;setPlBtn();markPlaying();msState();msPos()});au.addEventListener('pause',()=>{setPlBtn();markPlaying();msState()});
 TU.push(()=>{$('#ppi').style.width=(au.duration?au.currentTime/au.duration*100:0)+'%'});
 au.addEventListener('error',()=>{
-  if(loadingTrack||!au.src||pi<0)return;const f=pq[pi];if(!f)return;
-  if(!RETRIED.get(f.id)){RETRIED.set(f.id,1);try{URL.revokeObjectURL(C.get(f.id))}catch(e){}C.delete(f.id);CSZ.delete(f.id);playAt(pi,true,true)}
-  else{failRun++;if(failRun<3&&calcNext()>=0)playAt(calcNext());else say('Не удалось воспроизвести трек',1)}
+  if(loadingTrack||!au.src||pi<0)return;
+  const f=pq[pi];if(!f)return;
+  const me=au.error,code=me&&me.code;
+  const why=code===2?'сбой сети':code===3?'ошибка декодирования':code===4?'формат или кодек не поддерживается браузером':'ошибка аудио';
+  if(!RETRIED.get(f.id)&&code!==4){
+    RETRIED.set(f.id,1);
+    const wasAuto=LOADPLAY;
+    try{const u=C.get(f.id);if(u)URL.revokeObjectURL(u)}catch(e){}
+    C.delete(f.id);CSZ.delete(f.id);_pend.delete(f.id);
+    const j=DLJ.get(f.id);if(j)try{j.cancel()}catch(e){}
+    try{au.pause();au.removeAttribute('src');au.load()}catch(e){}
+    say('Проблема с аудио ('+why+'), пробую загрузить трек заново…');
+    Promise.resolve(freshFid(f)).then(()=>{if(pq[pi]&&pq[pi].id===f.id)playAt(pi,wasAuto,true,true)}).catch(()=>{if(pq[pi]&&pq[pi].id===f.id)playAt(pi,wasAuto,true,true)});
+    return;
+  }
+  failRun++;
+  say('Не удалось воспроизвести «'+dispName(f.name)+'»: '+why+'. Попробуйте MP3 или AAC.',1);
+  const nx=calcNext();
+  if(failRun<3&&nx>=0)setTimeout(()=>{if(pq[pi]&&pq[pi].id===f.id)playAt(nx,LOADPLAY)},code===4?350:1200);
 });
 TU.push(()=>{if(au.duration-au.currentTime<45){const k=calcNext(),n=k>=0&&pq[k];if(n&&!C.has(n.id)&&!_pend.has(n.id)&&(WARM.has(n.id)||!OFFLINE))urlOfD(n).catch(()=>{})}});
 au.addEventListener('ended',()=>{if(pq[pi])delete PS[pq[pi].id];if(REPM===2){au.currentTime=0;au.play().catch(()=>{});return}{const k=calcNext();if(k>=0)playAt(k);else setPlBtn()}});

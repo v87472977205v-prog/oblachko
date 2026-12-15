@@ -29,4 +29,33 @@
     var el = this; while (el && el.nodeType === 1) { if (el.matches && el.matches(sel)) return el; el = el.parentElement || el.parentNode; } return null;
   };
   if (w.NodeList && !NodeList.prototype.forEach) NodeList.prototype.forEach = A.forEach;
+  /* File.stream() отсутствует во многих старых Android WebView. Подаём файл порциями,
+     не читая целое видео в память; нативный stream в современных браузерах не трогаем. */
+  if (w.File && File.prototype && !File.prototype.stream && w.ReadableStream && w.FileReader) {
+    File.prototype.stream = function () {
+      var file = this, pos = 0, closed = false, chunkSize = 1024 * 1024;
+      return new ReadableStream({
+        pull: function (controller) {
+          if (closed) return;
+          if (pos >= file.size) { closed = true; controller.close(); return; }
+          var start = pos, end = Math.min(pos + chunkSize, file.size); pos = end;
+          return new Promise(function (resolve, reject) {
+            var reader = new FileReader();
+            reader.onload = function () {
+              try { controller.enqueue(new Uint8Array(reader.result)); resolve(); }
+              catch (e) { try { controller.error(e); } catch (ignore) {} reject(e); }
+            };
+            reader.onerror = function () {
+              var e = reader.error || new Error('Не удалось прочитать часть файла');
+              try { controller.error(e); } catch (ignore) {} reject(e);
+            };
+            reader.onabort = function () { resolve(); };
+            try { reader.readAsArrayBuffer(file.slice(start, end)); }
+            catch (e) { try { controller.error(e); } catch (ignore) {} reject(e); }
+          });
+        },
+        cancel: function () { closed = true; }
+      });
+    };
+  }
 })(window);
