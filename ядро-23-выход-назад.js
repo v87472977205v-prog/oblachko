@@ -21,7 +21,7 @@ $('#out').onclick=async()=>{
 };
 cPurge();setInterval(cPurge,3600e3);
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}  /* просим браузер не стирать кэш при нехватке места */
-/* ---- кнопка «назад»: шаг назад по папкам, на главной спрашивает о выходе ---- */
+/* ---- кнопка «назад»: шаг назад по интерфейсу; корневой экран никогда не закрывает приложение ---- */
 let guarded=false;const HB=6;
 /* в истории браузера держим запас записей: каждое нажатие «назад» съедает одну, а мы тут же докладываем новую.
    Даже если браузер пропустит часть записей, приложение остаётся на странице и просто идёт на шаг назад по пути. */
@@ -35,11 +35,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&guarded)history.bac
 /* fixed51: ОШИБКА ВНУТРИ ОБРАБОТЧИКА БОЛЬШЕ НЕ ВЫБРАСЫВАЕТ ИЗ ПРИЛОЖЕНИЯ.
    Раньше, если любая ветка ниже (закрытие экрана, render() и т.п.) бросала исключение, до hFill() дело не доходило — запас записей истории не пополнялся,
    и через несколько нажатий «назад» браузер уходил со страницы (приложение «закрывалось»). Теперь вся логика в try/catch, а hFill() выполняется всегда.
-   Выход из приложения — только на главной странице и после подтверждения. */
+   fixed52: на главном экране подтверждение выхода убрано; обработчик всегда восстанавливает запас записей истории. */
 window.addEventListener('popstate',e=>{
-  if(!guarded)return;
-  const st=e.state;if(st&&st.g!=='s')return;
-  const i=st?st.i:-1;let leave=false;
+  if(!guarded){if(!ready)return;guarded=true;}
+  const st=e.state;
+  const i=st&&st.g==='s'?st.i:-1;
   try{
     /* открытое окошко выбора / диалог / просмотр фото / запись звука закрывается ПЕРВЫМ — экран под ним остаётся */
     const ov=document.querySelector('#ntlb,#pfpw,#ntrec,#ntsh');
@@ -58,8 +58,7 @@ window.addEventListener('popstate',e=>{
     else if(showSetup&&ready){showSetup=false;show()}
     else if($('#q').value){$('#q').value='';render()}
     else if(cur){cur=parentPath(cur);render()}
-    else if(confirm('Вы точно хотите выйти из приложения?'))leave=true;
+    else say('Вы на главном экране. Для выхода используйте меню приложения.');
   }catch(x){try{console.error('назад:',x)}catch(_){}}
-  if(leave){guarded=false;const k=hIdx();history.go(-((k<0?i:k)+1));return}
   hFill();
 });
