@@ -68,14 +68,20 @@ async function showAt(i,dir){
   if(i<0||i>=curList.length)return;
   const f=files.find(x=>x.id===curList[i]);if(!f)return;
   jonce('view',f);saveVid();vi=i;openId=f.id;z={s:1,x:0,y:0};
-  /* зашифрованный файл, у которого имя и тип ещё не расшифрованы (например, добавлен после входа): расшифровываем перед показом */
-  if(f.enc&&!f.dec&&KEYS[f.repo]){try{await decAll()}catch(e){}if(openId!==f.id)return}
+  /* Для зашифрованного видео сначала получаем ключ: потоковый просмотр расшифровывает только запрошенные Telegram-блоки. */
+  if(f.enc&&!f.dec){if(!KEYS[f.repo]&&!await ensureKey(f.repo))return;try{await decAll()}catch(e){}if(openId!==f.id)return}
   $('#vw').hidden=false;$('#vmenu').hidden=true;$('#vw').classList.remove('hide');
   $('#vname').textContent=f.name;
   $('#vsub').textContent=`${i+1} из ${curList.length}`;
   const isImg=f.mime.startsWith('image/');
   stg.style.touchAction=isImg?'none':'auto';
   stg.innerHTML='<div class="vl">Загрузка…</div>';
+  /* Для видео используем HTTP Range через Service Worker: Telegram отдаёт только нужные MiB,
+     браузер сразу открывает плеер и сам запрашивает данные при запуске/перемотке. */
+  if(f.mime.startsWith('video/')&&typeof pvOpen==='function'){
+    try{if(await pvOpen(f))return}catch(x){say('Быстрый видеопросмотр недоступен: '+err(x),1)}
+    if(openId!==f.id)return;
+  }
   if(f.size>1e9&&!f.mime.startsWith('video/')&&!isUnk(f.mime)){stg.innerHTML='<div class="vl">Предпросмотр файлов этого типа больше 1 ГБ отключён, чтобы не переполнить память устройства.<br>Нажмите «Скачать».</div>';return}
   const bigV=f.size>8e7&&!C.has(f.id);
   let dp=null;
@@ -187,7 +193,7 @@ function bindVideoPos(v,f){
 }
 function saveVid(){const v=stg.querySelector('video');if(v&&openId&&v.duration>0&&!v.ended){PS[openId]=v.currentTime;sv('tgpos',PS)}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveVid()});window.addEventListener('pagehide',saveVid);
-function closeV(){saveVid();$('#vw').hidden=true;$('#vmenu').hidden=true;$('#pick').hidden=true;openId=null;stg.innerHTML='';render()}
+function closeV(){saveVid();try{if(typeof pvClose==='function')pvClose()}catch(e){}$('#vw').hidden=true;$('#vmenu').hidden=true;$('#pick').hidden=true;openId=null;stg.innerHTML='';render()}
 function dropCur(){curList.splice(vi,1);if(!curList.length)closeV();else showAt(Math.min(vi,curList.length-1))}
 $('#vx').onclick=closeV;
 $('#vprev').onclick=()=>showAt(vi-1,-1);
