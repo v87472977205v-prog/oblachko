@@ -910,6 +910,27 @@ details{padding:12px 14px;border:1px solid var(--line);border-radius:13px;backgr
 @media(max-height:480px){#splash{display:none!important}main,section{padding-top:8px;padding-bottom:55px}.stmain{padding-top:8px}}
 @media(prefers-reduced-motion:reduce){body::before{display:none}}
 
+/* fixed59 — стеклянная тема: нативный CSS, без внешней библиотеки и сетевых зависимостей.
+   Полупрозрачные слои, мягкий блик сверху и сильный fallback для старых WebView без backdrop-filter. */
+:root{--glass-fill:rgba(190,239,231,.075);--glass-fill-strong:rgba(190,239,231,.12);--glass-edge:rgba(226,255,250,.19);--glass-shadow:0 12px 32px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.16)}
+header,#vtop,#vbot,#pl:not(.full),#adm .ah,#rml,#up,#ulp,#selbar,#ask,.f,.tile,.qkbox,#qks .qkm,#qks .qkt,.stl,.swc,.nearby .n-card{
+ background-color:var(--glass-fill);border-color:var(--glass-edge);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(18px) saturate(155%);backdrop-filter:blur(18px) saturate(155%)}
+header{background-image:linear-gradient(120deg,rgba(255,255,255,.065),transparent 52%);border-bottom-color:var(--glass-edge)}
+.f{border-radius:18px;background-image:linear-gradient(145deg,rgba(220,255,250,.08),rgba(190,239,231,.025))}
+.th{background-color:rgba(1,18,16,.32);border:1px solid rgba(255,255,255,.10)}
+button,.btn,.chip,.ib,.lockbtn,.fab,#qks .qkgo,#qks .qkmb .qkbig{
+ -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);box-shadow:0 5px 18px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.12);transition:background-color .18s,border-color .18s,transform .18s,box-shadow .18s}
+button:not(.p):not(.ib),.btn:not(.p),.chip:not(.on){background-color:rgba(194,239,232,.075);border-color:rgba(226,255,250,.16)}
+button:active,.btn:active,.chip:active{transform:scale(.975);box-shadow:inset 0 2px 8px rgba(0,0,0,.18)}
+#vbot{background-image:linear-gradient(0deg,rgba(0,10,9,.64),rgba(5,25,22,.12));border-top:1px solid rgba(255,255,255,.10)}
+#pl:not(.full){background-image:linear-gradient(145deg,rgba(210,255,246,.10),rgba(106,171,158,.045));border-color:rgba(226,255,250,.2)}
+#adm{background:rgba(4,19,17,.84);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+#adm .ah{background-color:rgba(160,220,210,.08)}
+#toast{background:rgba(213,249,242,.88);color:#09201b;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.fab,.lockbtn{border:1px solid rgba(228,255,250,.28);box-shadow:0 10px 28px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.28)}
+input,select,textarea{background-color:rgba(185,231,222,.075);border-color:rgba(226,255,250,.18)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.f,header,#pl:not(.full),#adm .ah,#rml,#up,#ask,.tile{background-color:#142722}}
+@media(prefers-reduced-transparency:reduce){header,#vtop,#vbot,#pl:not(.full),#adm .ah,#rml,#up,#ulp,#selbar,#ask,.f,.tile,.qkbox,#qks .qkm,#qks .qkt,.stl,.swc{backdrop-filter:none;-webkit-backdrop-filter:none;background-color:#142722}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-v4-192.png" type="image/png">
