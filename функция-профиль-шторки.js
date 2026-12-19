@@ -62,13 +62,14 @@ function pfPaint(){
 /* ---- экран профиля ---- */
 function openProfile(){try{closeDrawer()}catch(e){}fromSet=false;admParent=null;openAdm('Профиль');pfDraw()}
 function pfDraw(){
-  const adm=document.getElementById('admb');if(!adm)return;const guest=!!S.guestUser,has=!!pfLoad().a;
+  const adm=document.getElementById('admb');if(!adm)return;document.getElementById('adm').classList.add('pf-screen');const guest=!!S.guestUser,has=!!pfLoad().a;
   const T=[['photo','cam','Фото',has?'Сменить или убрать':'Добавить'],['name','edit','Имя','В профиле']];
   if(guest)T.push(['pw','key','Пароль','Сменить']);
   T.push(['set','gear','Настройки','Параметры приложения']);
   T.push(['out','logout','Выйти','Из аккаунта','warn']);if(guest)T.push(['del','trash','Удалить','Аккаунт','danger']);
   const tiles=T.map((t,i)=>`<button class="pft ${t[4]||''}${(i===T.length-1&&T.length%2)?' wide':''}" data-pf="${t[0]}">${icon(t[1])}<b>${t[2]}</b><small>${t[3]}</small></button>`).join('');
   adm.innerHTML=`<div class="pfh"><button class="pfbig" data-pf="photo" aria-label="Фото профиля"><span class="pfav big">${pfAva()}</span><span class="pfcam">${icon('cam')}</span></button><div class="pfnm">${esc(pfName())}</div><div class="pfrole">${guest?'Логин: '+esc(S.guestUser):'Владелец облака'}</div><div class="pfst">${pfLampHtml()}<span class="pfst-t">${PFL[pfLampState()]}</span></div></div><div class="pfg">${tiles}</div>${guest?'<p class="pfnote">Имя в профиле можно менять свободно — логин для входа остаётся прежним.</p>':''}<div class="pfver">Версия сборки: ${esc(self.OBLACHKO_BUILD||'неизвестна')}</div>`;
+  adm.querySelector('.pfh')?.setAttribute('data-glass','panel');adm.querySelectorAll('.pft').forEach(x=>x.setAttribute('data-glass','panel'));
 }
 /* ---- окошко выбора (как в меню заметок) ---- */
 function pfSheet(items){

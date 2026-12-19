@@ -79,10 +79,10 @@ const hashPw=(pw,salt)=>{let h=salt+pw;for(let i=0;i<2000;i++)h=c53(h,i&7);retur
 const BIOOK={};
 function askPass(title,type='password',init='',bio,scr){return new Promise(res=>{
   const pwEl=$('#pw');$('#pwt').textContent=scr?scr.t:title;const i=$('#pwi');i.type=type;i.value=init;
-  if(scr){pwEl.classList.add('scr');$('#pws').textContent=scr.s||'';$('#pws').hidden=!scr.s;i.placeholder='Введите код';$('#pwo').textContent='Разблокировать';$('#pwx').hidden=false;$('#pwx').onclick=()=>done(null)}
+  if(scr){pwEl.classList.add('scr');pwEl.dataset.lockKind=scr.kind||'generic';$('#pws').textContent=scr.s||'';$('#pws').hidden=!scr.s;i.placeholder=scr.kind==='repo'?'Пароль репозитория':'Введите код';$('#pwo').textContent='Разблокировать';$('#pwx').hidden=false;$('#pwx').onclick=()=>done(null)}else{delete pwEl.dataset.lockKind}
   pwEl.hidden=false;
   const bb=$('#pwb');bb.hidden=!bio;
-  const done=v=>{gone=true;$('#pw').hidden=true;pwEl.classList.remove('scr');i.placeholder='';$('#pwo').textContent='ОК';$('#pwx').hidden=true;$('#pwx').onclick=null;$('#pwo').onclick=$('#pwc').onclick=bb.onclick=null;i.onkeydown=null;i.type='password';bb.hidden=true;res(v)};
+  const done=v=>{gone=true;$('#pw').hidden=true;pwEl.classList.remove('scr');delete pwEl.dataset.lockKind;i.placeholder='';$('#pwo').textContent='ОК';$('#pwx').hidden=true;$('#pwx').onclick=null;$('#pwo').onclick=$('#pwc').onclick=bb.onclick=null;i.onkeydown=null;i.type='password';bb.hidden=true;res(v)};
   let busy=false,gone=false;
   const note=m=>{if(pwEl.classList.contains('scr')){$('#pws').textContent=m;$('#pws').hidden=false}else say(m,1);try{i.focus()}catch(x){}};
   const tryBio=async()=>{
@@ -186,7 +186,7 @@ async function bioRepoEnable(r){
 function bioForget(r){const pre=r+'\n';for(const o of[BIO.k,BIO.no])for(const k of Object.keys(o))if(k.startsWith(pre))delete o[k];delete BIO.eno[r];bioEOff(r)}
 async function checkLock(l){
   const useBio=bioOn(l);
-  const pw=await askPass(l.p?'Пароль папки «'+base(l.p)+'»':'Пароль репозитория «'+(l.r||'Облако')+'»','password','',useBio?bioAsk:undefined,{t:l.p?'Папка заблокирована':'Репозиторий заблокирован',s:l.p?base(l.p):(l.r||'Облако')});
+  const pw=await askPass(l.p?'Пароль папки «'+base(l.p)+'»':'Пароль репозитория «'+(l.r||'Облако')+'»','password','',useBio?bioAsk:undefined,{t:l.p?'Папка заблокирована':'Репозиторий заблокирован',s:l.p?base(l.p):(l.r||'Облако'),kind:l.p?'folder':'repo'});
   if(pw===null)return false;
   if(pw===BIOOK){unAdd(l.r+'\n'+l.p,l.h);jlog('login','отпечаток: '+lkn(l.r,l.p));return true}
   if(hashPw(pw,l.h.split(':')[0])===l.h){unAdd(l.r+'\n'+l.p,l.h);escrowLock(l,pw);return true}
