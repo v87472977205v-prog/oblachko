@@ -2,7 +2,7 @@
    fixed49: файлы в кэш кладутся по одному и недогруженный файл больше НЕ ломает установку новой версии
    (раньше cache.addAll отказывал целиком, если хоть одного файла из модули.js не было в репозитории, — и приложение молча оставалось на старой версии). */
 importScripts('модули.js');
-const V='oblachko-v164',SHELL=['модули.js', ...self.OBLACHKO_MODULES, './', 'index.html', 'manifest.webmanifest', 'lock-hero.jpg', 'bg-theme-aqua.jpg', 'bg-theme-forest.jpg', 'bg-theme-prism.jpg', 'bg-theme-orbit.svg', 'icon-v4-192.png', 'icon-v4-512.png', 'icon-v4-maskable-512.png', 'apple-touch-icon-v4.png'];
+const V='oblachko-v175',SHELL=['модули.js', ...self.OBLACHKO_MODULES, './', 'index.html', 'manifest.webmanifest', 'vendor/liquid-glass-js/glass.css', 'lock-hero.jpg', 'bg-theme-aqua.jpg', 'bg-theme-aqua-detail.jpg', 'bg-theme-forest.jpg', 'bg-theme-prism.jpg', 'bg-theme-orbit.svg', 'icon-v4-192.png', 'icon-v4-512.png', 'icon-v4-maskable-512.png', 'apple-touch-icon-v4.png'];
 function askPage(c,token,offset,length){return new Promise((ok,no)=>{const ch=new MessageChannel(),tm=setTimeout(()=>{ch.port1.close();no(new Error('Таймаут чтения диапазона'))},60000);ch.port1.onmessage=e=>{clearTimeout(tm);ch.port1.close();const d=e.data||{};if(!d.ok)return no(new Error(d.error||'Ошибка чтения видео'));ok(new Uint8Array(d.buffer))};try{c.postMessage({type:'OBL_VIDEO_READ',token,offset,length},[ch.port2])}catch(x){clearTimeout(tm);no(x)}})}
 async function videoRange(e,u){
   const mark='/__obl_video/',at=u.pathname.indexOf(mark),token=at<0?'':decodeURIComponent(u.pathname.slice(at+mark.length)),size=Number(u.searchParams.get('s')),mime=u.searchParams.get('m')||'video/mp4';

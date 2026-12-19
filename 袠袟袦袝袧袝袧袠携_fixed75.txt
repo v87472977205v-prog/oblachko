@@ -1,0 +1,11 @@
+fixed75 — интеграция WebGL Liquid Glass JS с рефракцией всей обложки
+
+- Вендорены локально container.js и button.js из dashersw/liquid-glass-js (MIT), плюс html2canvas 1.4.1 (MIT); лицензии находятся рядом в vendor/liquid-glass-js/.
+- Экранный hero обёрнут в один полноразмерный WebGL Container из этой библиотеки: реальная snapshot-подложка активной темы преломляется по всему изображению с ripple, rim и edge intensity, низким tint и лёгким blur.
+- При смене темы исходный page snapshot переснимается локально; при отсутствии WebGL остаётся статический SVG/CSS fallback без сетевого запроса.
+- Библиотеки поставляются внутри PWA и занесены в precache; runtime CDN-зависимости нет.
+- Сохранён один текст «Репозиторий зашифрован» и одна кнопка разблокировки.
+- React Three Fiber и ShaderGradient не внедрялись: приложение — classic-script PWA, перенос на React/Three увеличил бы риск и объём без необходимости; Liquid Glass JS — наиболее подходящий из показанных репозиториев для всего изображения.
+- Сборка fixed75, cache oblachko-v175.
+
+Проверено: синтаксис app JS и вендорных JS файлов. WebGL запуск/кадры и Android/WebView на устройстве не проверялись.
