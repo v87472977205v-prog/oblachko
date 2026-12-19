@@ -98,7 +98,7 @@ details{margin:10px 0;font-size:14px;line-height:1.5;color:var(--mute)}
 main{padding-bottom:100px}
 .i{width:22px;height:22px;display:inline-block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .ib2{background:none;border:0;color:var(--ink);width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;flex:none}
-#top{position:sticky;top:0;z-index:6;background:rgba(5,21,19,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;gap:2px;padding:6px 0;margin:0 -4px}
+#top{position:sticky;top:0;z-index:6;background:rgba(5,21,19,.94);display:flex;align-items:center;gap:2px;padding:6px 0;margin:0 -4px}
 #splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(120% 70% at 50% 30%,#0a2a25 0,#051513 55%,#030c0b 100%);transition:opacity .55s ease,visibility .55s}
 #splash.out{opacity:0;visibility:hidden}
 #splash .sc{position:relative;width:150px;height:150px;display:flex;align-items:center;justify-content:center}
@@ -864,7 +864,7 @@ body.shv #vrm,body.shv #vmore,body.shv #smv,body.shv #srm,body.shv #gearb,body.s
 html{scroll-behavior:smooth}
 body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.005em}
 body::before{opacity:.42;background-size:auto,auto}
-header{position:sticky;top:0;z-index:6;max-width:100%;padding:14px max(20px,calc((100vw - 1020px)/2));background:rgba(6,18,15,.84);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:6;max-width:100%;padding:14px max(20px,calc((100vw - 1020px)/2));background:rgba(6,18,15,.96);border-bottom:1px solid var(--line)}
 header h1{font-size:19px;font-weight:750;letter-spacing:.02em}
 main,section{max-width:1020px;padding:26px 22px 100px}
 h2{font-size:18px;letter-spacing:-.02em;margin:22px 0 10px}
@@ -910,27 +910,20 @@ details{padding:12px 14px;border:1px solid var(--line);border-radius:13px;backgr
 @media(max-height:480px){#splash{display:none!important}main,section{padding-top:8px;padding-bottom:55px}.stmain{padding-top:8px}}
 @media(prefers-reduced-motion:reduce){body::before{display:none}}
 
-/* fixed59 — стеклянная тема: нативный CSS, без внешней библиотеки и сетевых зависимостей.
-   Полупрозрачные слои, мягкий блик сверху и сильный fallback для старых WebView без backdrop-filter. */
-:root{--glass-fill:rgba(190,239,231,.075);--glass-fill-strong:rgba(190,239,231,.12);--glass-edge:rgba(226,255,250,.19);--glass-shadow:0 12px 32px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.16)}
-header,#vtop,#vbot,#pl:not(.full),#adm .ah,#rml,#up,#ulp,#selbar,#ask,.f,.tile,.qkbox,#qks .qkm,#qks .qkt,.stl,.swc,.nearby .n-card{
- background-color:var(--glass-fill);border-color:var(--glass-edge);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(18px) saturate(155%);backdrop-filter:blur(18px) saturate(155%)}
-header{background-image:linear-gradient(120deg,rgba(255,255,255,.065),transparent 52%);border-bottom-color:var(--glass-edge)}
-.f{border-radius:18px;background-image:linear-gradient(145deg,rgba(220,255,250,.08),rgba(190,239,231,.025))}
-.th{background-color:rgba(1,18,16,.32);border:1px solid rgba(255,255,255,.10)}
-button,.btn,.chip,.ib,.lockbtn,.fab,#qks .qkgo,#qks .qkmb .qkbig{
- -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);box-shadow:0 5px 18px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.12);transition:background-color .18s,border-color .18s,transform .18s,box-shadow .18s}
-button:not(.p):not(.ib),.btn:not(.p),.chip:not(.on){background-color:rgba(194,239,232,.075);border-color:rgba(226,255,250,.16)}
-button:active,.btn:active,.chip:active{transform:scale(.975);box-shadow:inset 0 2px 8px rgba(0,0,0,.18)}
-#vbot{background-image:linear-gradient(0deg,rgba(0,10,9,.64),rgba(5,25,22,.12));border-top:1px solid rgba(255,255,255,.10)}
-#pl:not(.full){background-image:linear-gradient(145deg,rgba(210,255,246,.10),rgba(106,171,158,.045));border-color:rgba(226,255,250,.2)}
-#adm{background:rgba(4,19,17,.84);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
-#adm .ah{background-color:rgba(160,220,210,.08)}
-#toast{background:rgba(213,249,242,.88);color:#09201b;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
-.fab,.lockbtn{border:1px solid rgba(228,255,250,.28);box-shadow:0 10px 28px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.28)}
-input,select,textarea{background-color:rgba(185,231,222,.075);border-color:rgba(226,255,250,.18)}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.f,header,#pl:not(.full),#adm .ah,#rml,#up,#ask,.tile{background-color:#142722}}
-@media(prefers-reduced-transparency:reduce){header,#vtop,#vbot,#pl:not(.full),#adm .ah,#rml,#up,#ulp,#selbar,#ask,.f,.tile,.qkbox,#qks .qkm,#qks .qkt,.stl,.swc{backdrop-filter:none;-webkit-backdrop-filter:none;background-color:#142722}}
+/* fixed60 — жидкое стекло millkivey, осторожно назначенное только крупным неподвижным поверхностям.
+   Не включаем фильтр на каждой карточке списка: это было причиной тяжёлой прокрутки на телефонах. */
+:root{--glass-ior:1.33;--glass-depth:24;--glass-bezel:21;--glass-blur:2;--glass-saturate:1.55;--glass-shine:.25;--glass-light:315;--glass-glow:.12;--glass-tint:rgba(134,219,199,.10);--glass-accent:#8de5c9;--glass-drop-zoom:1.08;--glass-drop-speed:20}
+header,#vtop,#vbot,#pl:not(.full),#adm .ah,#qks{--glass-ior:1.33;--glass-depth:27;--glass-bezel:24;--glass-blur:3;--glass-saturate:1.6;--glass-shine:.34;--glass-glow:.16;--glass-tint:rgba(126,220,196,.12);--glass-accent:#92f0d1}
+[data-glass]{isolation:isolate}
+.f{background:linear-gradient(145deg,rgba(118,190,174,.10),rgba(22,62,53,.10));border-color:rgba(190,255,235,.16);box-shadow:0 7px 24px rgba(0,0,0,.18),inset 0 1px 0 rgba(230,255,247,.12)}
+.th{background:rgba(2,18,16,.42);border:1px solid rgba(220,255,245,.14)}
+button:not(.p),.btn:not(.p),.chip:not(.on){background-color:rgba(143,213,193,.085);border-color:rgba(208,255,238,.17);box-shadow:0 4px 16px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.12)}
+button:active,.btn:active,.chip:active{filter:brightness(1.14)}
+#adm{background:rgba(3,16,14,.96)}
+#toast{background:rgba(207,249,235,.92);color:#09201b}
+.fab,.lockbtn{border:1px solid rgba(205,255,238,.36);box-shadow:0 8px 24px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.24)}
+input,select,textarea{background-color:rgba(128,200,182,.075);border-color:rgba(210,255,242,.2)}
+@media(prefers-reduced-motion:reduce){[data-glass]{--glass-drop-speed:0}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-v4-192.png" type="image/png">
@@ -1063,6 +1056,10 @@ function bye(){if(sp.classList.contains('out'))return;sp.classList.add('out');se
 var iv=setInterval(function(){var el=Date.now()-t0,bm=document.getElementById('bootm'),err=bm&&bm.classList.contains('err'),ok=false;
 try{ok=(typeof ready!=='undefined'&&ready&&typeof booting!=='undefined'&&!booting)||(typeof booting!=='undefined'&&!booting&&el>3500)}catch(e){}
 if((ok&&el>1800)||err||el>9000){clearInterval(iv);bye()}},120)})();
+</script>
+<script>
+/* Liquid Glass targets. Keep the live lens on fixed/large surfaces; never on every scrolling item. */
+(function(){var ids=['top','rbar','pl','qks','adm'];ids.forEach(function(id){var el=document.getElementById(id);if(el)el.setAttribute('data-glass','panel')});['vtop','vbot'].forEach(function(id){var el=document.getElementById(id);if(el)el.setAttribute('data-glass','panel')});})();
 </script>
 </body>
 </html>
