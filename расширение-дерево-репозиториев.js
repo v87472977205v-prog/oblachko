@@ -1,26 +1,26 @@
-/* ===== ФАЙЛ расширение-дерево-репозиториев.js =====
-   
-   Расширение «Дерево репозиториев».
-   Часть приложения «Облачко»: все функции и переменные общие с другими файлами (глобальные).
-   Порядок загрузки — в модули.js. Подробности — ДОКУМЕНТАЦИЯ_Облачко.txt, раздел 17.
-   ===== */
-/* ---- Расширение «Дерево репозиториев» ----
-   Кнопка с деревом в шапке меню (рядом с тумблером «Все пользователи») видна только когда расширение подключено.
-   Экран: облако — основание, пользователи — ветви, репозитории — листья; нажатие на лист открывает этот репозиторий. */
-const treeOn=()=>extMine().some(e=>e.id==='tree')&&ld('tgtree','on')!=='off';
-/* режим дерева: вместо плашки «Все пользователи» и списка репозиториев в меню остаётся круглая кнопка с деревом */
+/* Встроенная навигация по репозиториям. Это core-экран, не расширение.
+   В дереве показываем только репозитории верхнего уровня: никогда папки и файлы.
+   При выборе вызывается штатное unlock(), поэтому настроенный пароль репозитория запрашивается ядром. */
+const treeOn=()=>true;
 function treeSync(){
-  const on=treeOn(),w=$('#treebw');
-  if(w)w.hidden=!on;
-  document.body.classList.toggle('treemode',on);
+  const w=$('#treebw'),b=$('#treeb');
+  if(w)w.hidden=false;
+  document.body.classList.add('treemode');
+  if(b&&!b.dataset.ready){b.dataset.ready='1';b.innerHTML=icon('tree')+'<span>Репозитории</span>'}
 }
 function openTree(){
-  openAdm(extName('tree'));
-  $('#admb').innerHTML=`<div class="sw"><div class="swtreew">${shTreeSvg('data-trr',r=>r===R())}</div></div>`;
+  const theme=ld('obl-theme','aqua');
+  openAdm('Дерево репозиториев');
+  const list=(repos||[]).filter(x=>x&&x.name&&!repoBlocked(x.name));
+  const cards=list.map((x,i)=>{
+    const n=x.name,locked=encOn(n),active=R()===n;
+    return `<button class="rt-node${active?' is-current':''}${locked?' is-locked':''}" data-trr="${esc(n)}" style="--node-i:${i}" type="button"><span class="rt-branch" aria-hidden="true"></span><span class="rt-icon">${icon('repo')}</span><span class="rt-label">${esc(n)}</span>${locked?`<span class="rt-lock">${icon('lock')}</span>`:''}<span class="rt-open" aria-hidden="true">${icon('next')}</span></button>`;
+  }).join('');
+  $('#admb').innerHTML=`<section class="rt-screen" data-tree-theme="${esc(theme)}"><div class="rt-intro"><span class="rt-kicker">НАВИГАЦИЯ</span><h2>Репозитории</h2><p>Выберите репозиторий. Папки и файлы появятся после входа.</p></div><div class="rt-list"><div class="rt-root"><span class="rt-root-icon">${icon('cloud')}</span><b>Мои репозитории</b><span class="rt-count">${list.length}</span></div><div class="rt-branches">${cards||'<div class="rt-empty">Репозиториев пока нет</div>'}</div></div><div class="rt-hint">${icon('lock')} Защищённые репозитории попросят пароль при открытии</div></section>`;
 }
-/* --- продолжение (часть 2) --- */
 async function treeGo(r){
   try{
+    if(!r)return;
     if(!await unlock(r,''))return;
     const x=repos.find(q=>q.name===r);
     if(x&&!showRepo(x))P.all=true;
@@ -28,5 +28,4 @@ async function treeGo(r){
     $('#adm').hidden=true;fromSet=false;admParent=null;closeDrawer();render();
   }catch(x){say(err(x),1)}
 }
-/* --- продолжение (часть 3) --- */
-$('#treeb').onclick=()=>{if(!treeOn())return;closeDrawer();fromSet=false;admParent=null;openTree()};
+$('#treeb').onclick=()=>{closeDrawer();fromSet=false;admParent=null;openTree()};

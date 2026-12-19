@@ -35,8 +35,9 @@ function fileRow(f,showPath){
 }
 function folderRow(p){
   const n=files.filter(f=>f.repo===R()&&inTree(f.path,p)).length,lk=lockOf(R(),p)?`<span class="lkb">${icon('lock')}</span>`:'';
-  if(GR)return`<div class="tile" data-go="${esc(p)}"><div class="th fo">📁</div><div class="tn">${esc(base(p))}${lk}</div><div class="m">Файлов: ${n}</div></div>`;
-  return`<div class="f" data-go="${esc(p)}"><div class="th fo">📁</div><div><b>${esc(base(p))}${lk}</b><div class="m">Файлов: ${n}</div></div></div>`;
+  const folderIcon='<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M4 10a4 4 0 0 1 4-4h11l5 5h16a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M4 15h40"/></svg>';
+  if(GR)return`<div class="tile" data-go="${esc(p)}"><div class="th fo">${folderIcon}</div><div class="tn">${esc(base(p))}${lk}</div><div class="m">Файлов: ${n}</div></div>`;
+  return`<div class="f" data-go="${esc(p)}"><div class="th fo">${folderIcon}</div><div><b>${esc(base(p))}${lk}</b><div class="m">Файлов: ${n}</div></div></div>`;
 }
 let FT='all';
 const ftOk=f=>FT==='all'||(FT==='img'?f.mime.startsWith('image/'):FT==='vid'?f.mime.startsWith('video/'):FT==='aud'?isAud(f):!(f.mime.startsWith('image/')||f.mime.startsWith('video/')||isAud(f)));

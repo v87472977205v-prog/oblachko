@@ -9,10 +9,10 @@
    Если он нажал «Да», в его шторке появляется раздел «Расширения». Записи лежат в канале (🧩): предложение, согласие, отказ. */
 const EXR='🧩 ';
 let EXT=[];
-const EXTS=[{id:'music',name:'Музыка из чата',ic:'music',open:()=>openMusic()},{id:'notes',name:'Заметки',ic:'edit',open:()=>openNotes()},{id:'gym',name:'Журнал тренировок',ic:'dumb',open:()=>openGym()},{id:'links',name:'Временные ссылки',ic:'copy',open:()=>openShares()},{id:'shuf',name:'Случайный плеер',ic:'repo',open:()=>openShuffle()},{id:'stego',name:'Стего-утилита',ic:'picture',open:()=>openStego()},{id:'quick',name:'Быстрый доступ к расширениям',ic:'grid',set:1,open:()=>openExtSet('quick')},{id:'tree',name:'Дерево репозиториев',ic:'tree',set:1,open:()=>openTree()}];
+const EXTS=[{id:'music',name:'Музыка из чата',ic:'music',open:()=>openMusic()},{id:'notes',name:'Заметки',ic:'edit',open:()=>openNotes()},{id:'gym',name:'Журнал тренировок',ic:'dumb',open:()=>openGym()},{id:'links',name:'Временные ссылки',ic:'copy',open:()=>openShares()},{id:'shuf',name:'Случайный плеер',ic:'repo',open:()=>openShuffle()},{id:'stego',name:'Стего-утилита',ic:'picture',open:()=>openStego()},{id:'quick',name:'Быстрый доступ к расширениям',ic:'grid',set:1,open:()=>openExtSet('quick')}];
 const extName=id=>{let n='';for(const r of EXT)if(r.x===id&&r.k==='n'&&r.n)n=r.n;return n||(EXTS.find(e=>e.id===id)||{}).name||id};
 const extState=(x,u)=>{let k='';for(const r of EXT)if(r.x===x&&r.u===u)k=r.k;return k};
-const extMine=()=>EXTS.filter(e=>isAdmin()||(S.guestUser&&extState(e.id,S.guestUser)==='a'));
+const extMine=()=>EXTS.filter(e=>e.core||isAdmin()||(S.guestUser&&extState(e.id,S.guestUser)==='a'));
 function extSync(){const b=$('#extb');if(b)b.hidden=isAdmin()||!extMine().length||quickOn();try{treeSync()}catch(e){}try{quickSync()}catch(e){}}
 async function extSend(rec){
   const m=await withChat(()=>client.sendMessage(S.chat,EXR+JSON.stringify(rec)));
@@ -21,7 +21,7 @@ async function extSend(rec){
 function openExtAdmin(){
   if(!isAdmin())return;
   fromSet=true;admParent=drawConsole;openAdm('Расширения');
-  $('#admb').innerHTML=`<div class="exl">${EXTS.map(e=>`<div class="exr"><button class="exo" data-exo="${e.id}">${icon(e.ic)}<span>${esc(extName(e.id))}</span></button><button class="exg" data-exg="${e.id}" aria-label="Настройки расширения">${icon('gear')}</button><button class="exp" data-exv="${e.id}" aria-label="Отозвать у пользователя">−</button><button class="exp" data-exp="${e.id}" aria-label="Предложить пользователю">+</button></div>`).join('')}</div>`;
+  $('#admb').innerHTML=`<div class="exl">${EXTS.filter(e=>!e.core).map(e=>`<div class="exr"><button class="exo" data-exo="${e.id}">${icon(e.ic)}<span>${esc(extName(e.id))}</span></button><button class="exg" data-exg="${e.id}" aria-label="Настройки расширения">${icon('gear')}</button><button class="exp" data-exv="${e.id}" aria-label="Отозвать у пользователя">−</button><button class="exp" data-exp="${e.id}" aria-label="Предложить пользователю">+</button></div>`).join('')}</div>`;
 }
 function openExtUsers(x,rev){
   if(!isAdmin())return;
