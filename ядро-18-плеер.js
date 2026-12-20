@@ -269,42 +269,27 @@ au.addEventListener('pause',()=>{if(SHM.on&&!loadingTrack&&pq[pi]&&!au.ended)shS
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(SHM.on)shSavePos(true)}else shInit().catch(()=>{})});
 window.addEventListener('pagehide',()=>{if(SHM.on)shSavePos(true)});
 /* ---- плеер на весь экран + эквалайзер ---- */
-const eq=$('#eq'),ex=eq.getContext('2d'),NB=48;
-let eb=new Array(NB).fill(.04),er=new Array(NB).fill(.5),en=new Array(NB).fill(.5),eraf=0,elt=0,eCol='#5fc3a6',eBg='#121a17';
+const eq=$('#eq'),ex=eq.getContext('2d');
+let eraf=0,eCol='#5fc3a6';
 function fitEq(){const r=window.devicePixelRatio||1;eq.width=Math.max(1,eq.clientWidth*r);eq.height=Math.max(1,eq.clientHeight*r)}
-let eLast=0;
-function eqLoop(t){
-  if(!$('#pl').classList.contains('full')){eraf=0;return}
-  if(document.hidden){eraf=0;return}if(t-eLast<30){eraf=requestAnimationFrame(eqLoop);return}eLast=t;
-  if(t-elt>130){elt=t;if(!au.paused){for(let i=0;i<NB;i++)en[i]=Math.random()}else en.fill(.012)}
-  const r=window.devicePixelRatio||1,W=eq.width,H=eq.height,on=!au.paused;
-  const bw=Math.max(2*r,W/NB*.28),gap=(W-NB*bw)/(NB-1);
-  ex.clearRect(0,0,W,H);ex.fillStyle=eCol;
-  if(on)for(let i=0;i<NB;i++){
-    er[i]+=(en[i]-er[i])*.12;
-    const shape=.22+.78*Math.exp(-Math.pow((i-NB/2)/(NB*.3),2));
-    const wave=.55+.45*Math.sin(t/520+i*.38)*Math.sin(t/910+i*.11);
-    const tg=Math.max(.025,shape*wave*(.25+.75*er[i]));
-    eb[i]+=(tg-eb[i])*.16;
-    const h=Math.max(2*r,(.035+eb[i]*.13)*H),x=i*(bw+gap),y=H*.81-h/2;
-    ex.globalAlpha=.34+.36*shape;
-    ex.beginPath();if(ex.roundRect)ex.roundRect(x,y,bw,h,bw/2);else ex.rect(x,y,bw,h);ex.fill();
-  }
-  else{const q=Math.min(W,H)*.048,cx=W/2,cy=H/2;ex.globalAlpha=.9;ex.fillStyle='rgba(245,255,252,.96)';ex.beginPath();ex.moveTo(cx-q*.48,cy-q*.72);ex.lineTo(cx+q*.72,cy);ex.lineTo(cx-q*.48,cy+q*.72);ex.closePath();ex.fill()}
-  ex.globalAlpha=1;
-  eraf=on?requestAnimationFrame(eqLoop):0;
+function eqLoop(){
+  eraf=0;if(!$('#pl').classList.contains('full')||document.hidden)return;
+  const W=eq.width,H=eq.height;ex.clearRect(0,0,W,H);
+  /* The canvas is transparent while music plays, so the cover is never replaced by green bars. */
+  if(au.paused){const q=Math.min(W,H)*.052,cx=W/2,cy=H/2;ex.globalAlpha=.96;ex.fillStyle='rgba(248,255,253,.98)';ex.beginPath();ex.moveTo(cx-q*.48,cy-q*.72);ex.lineTo(cx+q*.72,cy);ex.lineTo(cx-q*.48,cy+q*.72);ex.closePath();ex.fill();ex.globalAlpha=1}
 }
-function startEq(){const cs=getComputedStyle(document.documentElement);eCol=cs.getPropertyValue('--acc').trim()||eCol;eBg=cs.getPropertyValue('--bg').trim()||eBg;requestAnimationFrame(()=>{fitEq();if(!eraf)eraf=requestAnimationFrame(eqLoop)})}
+function queueEq(){if($('#pl').classList.contains('full')&&!document.hidden&&!eraf)eraf=requestAnimationFrame(eqLoop)}
+function startEq(){const cs=getComputedStyle(document.documentElement);eCol=cs.getPropertyValue('--acc').trim()||eCol;requestAnimationFrame(()=>{fitEq();queueEq()})}
 function stopEq(){if(eraf)cancelAnimationFrame(eraf);eraf=0}
-au.addEventListener('play',()=>{if($('#pl').classList.contains('full')&&!eraf)eraf=requestAnimationFrame(eqLoop)});
-au.addEventListener('pause',()=>{if($('#pl').classList.contains('full')&&!eraf)eraf=requestAnimationFrame(eqLoop)});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('#pl').classList.contains('full')&&!eraf)eraf=requestAnimationFrame(eqLoop)});
+au.addEventListener('play',queueEq);
+au.addEventListener('pause',queueEq);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)queueEq()});
 function expandPl(){const el=$('#pl');if(el.classList.contains('full'))return;el.classList.add('full');el.style.transform='';el.style.transition='';startEq();try{const f=pi>=0&&pq[pi];if(f&&typeof cvPlayer==='function')cvPlayer(f)}catch(e){}}   /* fixed51 */
 function collapsePl(){const el=$('#pl');el.classList.remove('full');el.style.transform='';el.style.transition='';stopEq()}
 $('#pcol').onclick=collapsePl;
 $('#eq').onclick=()=>{if(loadingTrack){if(Date.now()-loadT0>4000)retryTrack();return}if(au.paused)au.play().catch(()=>{});else{HOLD=true;au.pause()}};
 $('#pt').onclick=()=>{if(!$('#pl').classList.contains('full'))expandPl()};
-window.addEventListener('resize',()=>{if($('#pl').classList.contains('full'))fitEq()});
+window.addEventListener('resize',()=>{if($('#pl').classList.contains('full'))startEq()});
 /* свайп по названию в свёрнутом плеере: влево — следующий трек, вправо — предыдущий */
 let miniGo=null;
 {let sx=0,sy=0,sm='',sd=0,on=false,gd=0,gk=-1,v=0,lx=0,lt=0;

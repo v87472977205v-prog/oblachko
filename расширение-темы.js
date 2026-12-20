@@ -8,6 +8,8 @@ const OBL_THEMES=[
 const OBL_THEME_WALLS={aqua:'bg-theme-aqua-detail.jpg',forest:'bg-theme-forest.jpg',prism:'bg-theme-prism.jpg',orbit:'bg-theme-orbit.svg'};
 const obThemeId=()=>OBL_THEMES.some(t=>t.id===ld('obl-theme','aqua'))?ld('obl-theme','aqua'):'aqua';
 const obThemeWall=id=>OBL_THEME_WALLS[id]||OBL_THEME_WALLS.aqua;
+const obPlayerStyle=()=>ld('obl-player-style','9')==='6'?'6':'9';
+function obApplyPlayerStyle(id){id=id==='6'?'6':'9';sv('obl-player-style',id);const p=$('#pl');if(p){p.setAttribute('data-player-style',id);if(p.classList.contains('full')){p.classList.remove('full');requestAnimationFrame(()=>p.classList.add('full'))}}}
 let OBTHEMEFADE=null;
 function obApplyTheme(id,quiet){
  if(!OBL_THEMES.some(t=>t.id===id))id='aqua';
@@ -21,7 +23,11 @@ function obApplyTheme(id,quiet){
 }
 function openThemes(){
  openAdm('Темы');const selected=obThemeId();
- $('#admb').innerHTML=`<div class="ob-themes"><div class="ob-theme-intro"><b>Оформление приложения</b><span>Выберите стиль стекла. Настройка сохранится на этом устройстве.</span></div><div class="ob-theme-list">${OBL_THEMES.map(t=>`<button type="button" class="ob-theme${t.id===selected?' selected':''}" data-theme-choice="${t.id}" aria-pressed="${t.id===selected}"><span class="ob-theme-swatch ${t.id}"><i></i><i></i><i></i></span><span class="ob-theme-copy"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span><span class="ob-theme-check">${t.id===selected?icon('check'):''}</span></button>`).join('')}</div><p class="ob-theme-note">Жидкое стекло отключается автоматически в режиме экономии прозрачности.</p></div>`;
+ $('#admb').innerHTML=`<div class="ob-themes"><div class="ob-theme-intro"><b>Оформление приложения</b><span>Одна выбранная тема применяется ко всему интерфейсу.</span></div><div class="ob-theme-list">${OBL_THEMES.map(t=>`<button type="button" class="ob-theme${t.id===selected?' selected':''}" data-theme-choice="${t.id}" aria-pressed="${t.id===selected}"><span class="ob-theme-swatch ${t.id}"><i></i><i></i><i></i></span><span class="ob-theme-copy"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span><span class="ob-theme-check">${t.id===selected?icon('check'):''}</span></button>`).join('')}</div><p class="ob-theme-note">Liquid glass выключается автоматически при системной настройке уменьшенной прозрачности.</p></div>`;
+}
+function openPlayerStyles(){
+ openAdm('Плеер');const player=obPlayerStyle();
+ $('#admb').innerHTML=`<div class="ob-themes"><div class="ob-theme-intro"><b>Дизайн плеера</b><span>Выбери форму обложки. Она остаётся видимой во время воспроизведения и на паузе.</span></div><div class="ob-player-list">${[['9','Плоский премиум','Прямоугольная обложка и строгие органы управления'],['6','Винил','Круглая обложка с объёмным виниловым ободом']].map(([id,name,desc])=>`<button type="button" class="ob-player-choice${player===id?' selected':''}" data-player-choice="${id}" aria-pressed="${player===id}"><span class="ob-player-art ${id==='6'?'round':'flat'}"></span><span class="ob-theme-copy"><b>${name}</b><small>${desc}</small></span><span class="ob-theme-check">${player===id?icon('check'):''}</span></button>`).join('')}</div></div>`;
 }
 /* Темы доступны всем учётным записям через Настройки приложения, не через каталог расширений. */
 addCss('themes',`
@@ -86,11 +92,11 @@ body.treemode #dp .secrow{display:none!important}#dp #treebw{width:260px;max-wid
 :root[data-theme] #adm .ah,:root[data-theme] #top,:root[data-theme] #rbar,:root[data-theme] #vtop,:root[data-theme] #vbot,:root[data-theme] #qks,:root[data-theme] #pl:not(.full){--glass-ior:1.33;--glass-depth:34;--glass-bezel:25;--glass-blur:1;--glass-saturate:1.7;--glass-shine:.56;--glass-glow:.12;--glass-tint:var(--lg-sheen);border-color:var(--lg-edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,12,28,.22),0 10px 28px rgba(0,0,0,.16)}
 @media(prefers-reduced-transparency:reduce){:root[data-theme] #dp,:root[data-theme] #adm:not(.pf-screen),:root[data-theme] #ask,:root[data-theme] #shp,:root[data-theme] #pw.scr .pwb,:root[data-theme] #ntsh .b,:root[data-theme] #pickl,:root[data-theme] #rml,:root[data-theme] #vmenu,:root[data-theme] #sortm,:root[data-theme] #fltm,:root[data-theme] #up,:root[data-theme] #qks .qkp,:root[data-theme] .pg .pgc,:root[data-theme] .rt-list,:root[data-theme] .pft{backdrop-filter:none;-webkit-backdrop-filter:none;background-color:var(--card)}}
 `);
-obApplyTheme(obThemeId(),true);
+obApplyTheme(obThemeId(),true);obApplyPlayerStyle(obPlayerStyle());
 const pwGlassSync=()=>{const p=$('#pw'),c=p&&p.querySelector('.pwb');if(p&&c&&p.classList.contains('scr')){p.setAttribute('data-glass','panel');c.setAttribute('data-glass','panel')}else if(p){p.removeAttribute('data-glass');if(c)c.removeAttribute('data-glass')}};
 if($('#pw'))new MutationObserver(pwGlassSync).observe($('#pw'),{attributes:true,attributeFilter:['class']});pwGlassSync();
 $('#setup .stmain')?.setAttribute('data-glass','panel');
-$('#admb').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-theme-choice]');if(!b)return;obApplyTheme(b.dataset.themeChoice,true);openThemes();say('Тема применена')});
+$('#admb').addEventListener('click',e=>{const p=e.target.closest&&e.target.closest('[data-player-choice]');if(p){obApplyPlayerStyle(p.dataset.playerChoice);openPlayerStyles();say(p.dataset.playerChoice==='6'?'Виниловый плеер выбран':'Плоский стиль плеера выбран');return}const b=e.target.closest&&e.target.closest('[data-theme-choice]');if(!b)return;obApplyTheme(b.dataset.themeChoice,true);openThemes();say('Тема применена')});
 
 /* fixed80 — новое общее оформление полноэкранного плеера, независимо от выбранной темы */
 addCss('player-polish',`
@@ -136,4 +142,50 @@ addCss('drawer-themes',`
 #dp:before{background:radial-gradient(ellipse at 88% 6%,color-mix(in srgb,var(--drawer-glow,var(--acc)) 27%,transparent),transparent 43%),linear-gradient(145deg,rgba(239,255,251,.10),transparent 34%,rgba(255,255,255,.02) 68%,color-mix(in srgb,var(--drawer-glow,var(--acc)) 12%,transparent))}
 #dp>*:not(#treebw){position:relative;z-index:1}
 @media(prefers-reduced-transparency:reduce){#dp{background-image:linear-gradient(180deg,rgba(4,18,22,.94),rgba(4,18,22,.98)),var(--theme-wall)!important}#dp:before{display:none}}
+`);
+
+/* fixed83 — шестая схема: общий корень «Облачко» разветвляется на два ствола, репозитории — листья */
+addCss('repo-tree-layout-06',`
+.rt-tree-v6{overflow:hidden;padding:15px 12px 18px!important;border-radius:28px!important;background-image:linear-gradient(145deg,rgba(223,255,250,.19),rgba(8,28,31,.19)),var(--theme-wall)!important;background-position:center;background-size:cover!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 16px 40px rgba(0,0,0,.22)!important}
+.rt-tree-v6 .rt-root-link{position:relative;z-index:2;display:flex!important;align-items:center;gap:9px;width:min(100%,290px);min-height:57px;margin:0 auto;padding:8px 10px!important;text-align:left;border:1px solid color-mix(in srgb,var(--acc) 62%,rgba(255,255,255,.5))!important;border-radius:19px!important;background:linear-gradient(145deg,color-mix(in srgb,var(--acc) 32%,rgba(255,255,255,.18)),rgba(5,24,27,.38))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.62),0 10px 26px rgba(0,0,0,.2)!important;color:var(--ink)}
+.rt-tree-v6 .rt-root-link:after{content:"";position:absolute;left:50%;top:100%;height:22px;width:2px;background:linear-gradient(var(--acc),color-mix(in srgb,var(--acc) 22%,transparent));transform:translateX(-50%)}
+.rt-root-link .rt-root-icon{flex:none;width:36px;height:36px;border-radius:13px;background:color-mix(in srgb,var(--acc) 23%,rgba(255,255,255,.12));color:var(--acc)}
+.rt-root-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}.rt-root-copy b{font-size:14px;line-height:1.15}.rt-root-copy small{font-size:9px;color:var(--mute);white-space:nowrap}.rt-root-open{color:var(--acc);opacity:.9}.rt-root-open .i{width:16px;height:16px}.rt-root-link.is-current{border-color:var(--acc)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 18%,transparent),0 0 22px color-mix(in srgb,var(--acc) 21%,transparent)!important}
+.rt-branches-v6{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:12px;margin:22px 0 0;padding:14px 0 0!important}
+.rt-branches-v6:before{content:"";position:absolute;left:8%;right:8%;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--acc) 18% 82%,transparent);box-shadow:0 0 8px color-mix(in srgb,var(--acc) 45%,transparent)}
+.rt-column{position:relative;min-width:0;display:flex;flex-direction:column;gap:9px;padding:0 0 0 9px}
+.rt-column:before{content:"";position:absolute;left:0;top:-14px;bottom:15px;width:1px;background:linear-gradient(var(--acc),color-mix(in srgb,var(--acc) 17%,transparent))}
+.rt-column:first-child:after,.rt-column:last-child:after{display:none}
+.rt-tree-v6 .rt-node{position:relative;min-width:0;min-height:59px;display:flex!important;align-items:center;gap:6px;margin:0;padding:8px 6px!important;border-radius:17px!important;background:linear-gradient(145deg,color-mix(in srgb,var(--acc) 22%,rgba(255,255,255,.16)),rgba(4,21,25,.64))!important;border:1px solid color-mix(in srgb,var(--acc) 42%,rgba(255,255,255,.28))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.27),0 6px 16px rgba(0,0,0,.16)!important}
+.rt-tree-v6 .rt-node:before{left:-10px;width:10px;background:var(--acc);opacity:.88}
+.rt-tree-v6 .rt-icon{flex:none;width:27px;height:27px;border-radius:10px}.rt-tree-v6 .rt-icon .i{width:16px;height:16px}.rt-tree-v6 .rt-copy{min-width:0;gap:2px}.rt-tree-v6 .rt-label{font-size:11px;line-height:1.2}.rt-tree-v6 .rt-owner{font-size:8px;line-height:1.2}.rt-tree-v6 .rt-lock .i,.rt-tree-v6 .rt-open .i{width:13px;height:13px}.rt-tree-v6 .rt-lock,.rt-tree-v6 .rt-open{flex:none}
+:root[data-theme="forest"] .rt-tree-v6{--tree-glow:#b8f58d;background-image:linear-gradient(145deg,rgba(27,68,41,.27),rgba(4,23,18,.45)),var(--theme-wall)!important}
+:root[data-theme="prism"] .rt-tree-v6{--tree-glow:#c7b3ff;background-image:linear-gradient(145deg,rgba(55,48,105,.30),rgba(11,16,38,.46)),var(--theme-wall)!important}
+:root[data-theme="orbit"] .rt-tree-v6{--tree-glow:#7beaff;background-image:linear-gradient(145deg,rgba(12,64,87,.30),rgba(3,20,34,.47)),var(--theme-wall)!important}
+@media(max-width:360px){.rt-branches-v6{gap:8px}.rt-tree-v6 .rt-node{gap:4px;padding:7px 4px!important}.rt-tree-v6 .rt-label{font-size:10px}.rt-root-copy small{font-size:8px}}
+`);
+
+/* fixed84 — selectable player skins: rectangular premium (9) and circular vinyl (6) */
+addCss('player-skins',`
+#pl:not(.full)[data-player-style="6"] #pcv{border-radius:50%;border:1px solid rgba(240,255,251,.7);box-shadow:0 0 0 3px rgba(255,255,255,.12),0 3px 12px rgba(0,0,0,.3)}
+#pl:not(.full)[data-player-style="9"] #pcv{border-radius:9px;border:1px solid rgba(240,255,251,.25)}
+#pl.full[data-player-style="9"] #eq{border-radius:12px!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:saturate(.84) contrast(1.06);box-shadow:0 18px 42px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.2)!important}
+#pl.full[data-player-style="9"] .pr3>button:not(.big){border-radius:16px;background:rgba(255,255,255,.075);backdrop-filter:none;-webkit-backdrop-filter:none}
+#pl.full[data-player-style="6"] #eq{flex:0 0 auto;width:min(68vw,38vh,350px)!important;height:min(68vw,38vh,350px)!important;min-height:0!important;max-height:none!important;aspect-ratio:1/1;border-radius:50%!important;clip-path:circle(50%);border:8px solid rgba(8,17,20,.82)!important;background-image:repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,.045) 0 1px,transparent 1.3px 6px),linear-gradient(145deg,rgba(255,255,255,.10),rgba(0,0,0,.14)),var(--cv)!important;background-position:center;background-size:100% 100%,100% 100%,cover!important;box-shadow:0 0 0 1px rgba(242,255,250,.56),0 0 0 5px color-mix(in srgb,var(--acc) 20%,transparent),0 18px 46px rgba(0,0,0,.44),inset 0 1px 0 rgba(255,255,255,.45)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:saturate(1.06) contrast(1.03)}
+#pl.full[data-player-style="6"] .pr1{padding-left:36px;padding-right:40px}
+#pl.full[data-player-style="6"] .pr3>button:not(.big){border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.055));box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 7px 18px rgba(0,0,0,.22)}
+#pl.full[data-player-style="6"] .big{box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 12%,transparent),0 10px 30px color-mix(in srgb,var(--acc) 26%,transparent),inset 0 1px 0 rgba(255,255,255,.7)}
+.ob-player-heading{display:flex;flex-direction:column;gap:4px;margin:20px 2px 9px;padding-top:14px;border-top:1px solid var(--line)}.ob-player-heading b{font-size:17px}.ob-player-heading small{font-size:12px;line-height:1.4;color:var(--mute)}.ob-player-list{display:grid;gap:8px}.ob-player-choice{width:100%;min-height:67px;display:flex;align-items:center;gap:11px;padding:9px 11px;text-align:left;border-radius:17px!important;border:1px solid color-mix(in srgb,var(--acc) 24%,var(--line))!important;background:linear-gradient(145deg,color-mix(in srgb,var(--ink) 8%,transparent),color-mix(in srgb,var(--card) 70%,transparent))!important}.ob-player-choice.selected{border-color:var(--acc)!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 42%,transparent),inset 0 1px 0 rgba(255,255,255,.22)!important}.ob-player-art{position:relative;flex:none;width:48px;height:48px;background:linear-gradient(145deg,color-mix(in srgb,var(--acc) 43%,#ffffff34),color-mix(in srgb,var(--card) 75%,#000));border:1px solid rgba(255,255,255,.43);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 12px rgba(0,0,0,.2)}.ob-player-art.flat{border-radius:11px}.ob-player-art.round{border-radius:50%;box-shadow:inset 0 0 0 5px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.6),0 4px 12px rgba(0,0,0,.22)}.ob-player-art.round:after{content:"";position:absolute;left:50%;top:50%;width:13px;height:13px;transform:translate(-50%,-50%);border-radius:50%;background:color-mix(in srgb,var(--acc) 78%,white);border:2px solid rgba(0,0,0,.24)}
+`);
+
+/* fixed85 — mobile performance: reduce expensive paint work during scrolling */
+addCss('mobile-performance',`
+@media(max-width:760px){
+ #dp,#adm:not(.pf-screen),#qks .qkp,#inst .ip,#instp .ipl,#pl:not(.full),#pickl,#rml,#ntsh .b{backdrop-filter:blur(9px) saturate(1.16)!important;-webkit-backdrop-filter:blur(9px) saturate(1.16)!important}
+ #list .lkterm,#setup .stmain,#reg .rgin{backdrop-filter:blur(8px) saturate(1.12)!important;-webkit-backdrop-filter:blur(8px) saturate(1.12)!important}
+ #pl.full #eq{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ #list{overscroll-behavior:contain;scrollbar-gutter:stable}
+ .tile,.f,button{ -webkit-tap-highlight-color:transparent}
+}
+@media(hover:none){button:active,.btn:active{transition:transform .1s ease!important}}
 `);

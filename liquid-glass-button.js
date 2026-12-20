@@ -608,15 +608,14 @@ class Button extends Container {
       gl.drawArrays(gl.TRIANGLES, 0, 6)
     }
 
-    // Render every frame to keep sampling parent's live output
-    const animationLoop = () => {
-      render()
-      requestAnimationFrame(animationLoop)
-    }
-
-    animationLoop()
-
-    // Store render function for external calls
+    // Render once on initialization. A permanent RAF loop per glass button
+    // caused severe battery drain and scroll jank on mobile devices.
     this.render = render
+    render()
+    this._nestedRender = () => {
+      if (!document.hidden && this.gl_refs.gl && this.parent) render()
+    }
+    window.addEventListener('resize', this._nestedRender, { passive: true })
+    document.addEventListener('visibilitychange', this._nestedRender, { passive: true })
   }
 }
