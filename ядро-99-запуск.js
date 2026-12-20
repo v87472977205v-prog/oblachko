@@ -28,5 +28,19 @@ if(S.apiId&&S.apiHash&&(S.auto||S.chat)){
   })();
 }
 show();
+/* If startup fell back to the offline snapshot, reconnect automatically when network returns. */
+let _reconnBusy=false,_reconnAt=0;
+async function reconnectFromOffline(){
+  if(!OFFLINE||_reconnBusy||!navigator.onLine||!S.apiId||!S.apiHash||!S.phone)return;
+  if(Date.now()-_reconnAt<12000)return;_reconnAt=Date.now();_reconnBusy=true;
+  try{
+    say('Связь появилась — подключаюсь к архиву…');OFFLINE=false;document.body.classList.remove('off');await connectRetry();
+    ready=true;await refresh();render();say('Музыка и архив снова доступны');
+  }catch(e){OFFLINE=true;document.body.classList.add('off');say('Пока не удалось восстановить связь. Повторю при следующем подключении.',1)}
+  finally{_reconnBusy=false}
+}
+window.addEventListener('online',reconnectFromOffline);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reconnectFromOffline()});
+setInterval(()=>{if(OFFLINE&&navigator.onLine)reconnectFromOffline()},20000);
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').then(r=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{})}catch(e){}
 try{appEmit('start')}catch(e){}
