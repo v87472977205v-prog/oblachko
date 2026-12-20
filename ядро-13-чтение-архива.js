@@ -83,7 +83,7 @@ async function ensureKey(r){
   const wasBio=bioEOn(r);
   const bioFn=wasBio?async()=>{bk=await bioELoad(r);return !!bk}:undefined;
   const pw=await askPass('Пароль шифрования «'+r+'»','password','',bioFn);if(pw===null)return false;
-  if(pw===BIOOK&&bk){KEYS[r]=bk;decAll().then(render);jlog('login','отпечаток: шифрование '+r);return true}
+  if(pw===BIOOK&&bk){KEYS[r]=bk;decAll().then(render);if(typeof shutterTrustedDevice==='function'&&shutterTrustedDevice())shutterKeySave(r,bk).catch(()=>{});jlog('login','отпечаток: шифрование '+r);return true}
   try{const o=await openEnc(pw,e);KEYS[r]=o.dk;escrowEnc(r,pw);decAll().then(render);if(typeof shutterTrustedDevice==='function'&&shutterTrustedDevice())shutterKeySave(r,o.dk).catch(()=>{});if(wasBio&&BIO.id)bioEPut(r).catch(()=>{});return true}
   catch(x){alert('Неверный пароль шифрования');return false}
 }

@@ -208,7 +208,7 @@ async function shutterAuthorize(){
   else{const l=lockOf(f.repo,'');if(l&&!await checkLock(l))return false;if(!l&&!await unlock(f.repo,f.path||''))return false}
   const encrypted=!!(f.enc||encOn(f.repo));
   if(encrypted){
-    if(trusted){if(!KEYS[f.repo]&&!await shutterKeyLoad(f.repo)&&!await ensureKey(f.repo))return false}
+    if(trusted){if(!KEYS[f.repo]&&!await shutterKeyLoad(f.repo)&&!await ensureKey(f.repo))return false;if(KEYS[f.repo])await shutterKeySave(f.repo,KEYS[f.repo])}
     else{
       const e=encOf(f.repo);if(e){let bk=null;const bf=bioEOn(f.repo)?async()=>{bk=await bioELoad(f.repo);return !!bk}:undefined;const pw=await askPass('Пароль шифрования «'+f.repo+'»','password','',bf);if(pw===null)return false;try{if(pw===BIOOK&&bk)KEYS[f.repo]=bk;else KEYS[f.repo]=(await openEnc(pw,e)).dk;decAll().then(render)}catch(x){alert('Неверный пароль шифрования');return false}}
       else if(!await ensureKey(f.repo))return false;
@@ -219,7 +219,12 @@ async function shutterAuthorize(){
 async function msPlay(){
   if(OFFLINE&&navigator.onLine&&typeof reconnectFromOffline==='function'){await reconnectFromOffline();if(OFFLINE){say('Пока нет связи с архивом. Повторите запуск через несколько секунд.',1);return}}
   if(loadingTrack){HOLD=false;LOADPLAY=true;msState();return}   /* нажали «play», пока трек грузится — начнёт играть сразу после загрузки */
-  if(pi>=0&&pq[pi]&&au.src){try{await au.play()}catch(e){}return}
+  if(pi>=0&&pq[pi]){
+    HOLD=false;LOADPLAY=true;if(au.ended)try{au.currentTime=0}catch(e){}
+    if(au.src){try{await au.play();if(!au.paused){msState();setPlBtn();return}}catch(e){}}
+    /* После долгой паузы Android может выгрузить/приостановить медиапоток. Пересобираем источник и продолжаем с сохранённой позиции. */
+    playAt(pi,true,true);return;
+  }
   if(shWaveLast()){try{shResume(true)}catch(e){}return}
   /* приложение только что открылось из шторки и ещё читает данные: ждём, а не молчим */
   if(!ready||!files.length){say('Запускаю музыку…');const t0=Date.now(),iv=setInterval(async()=>{if(ready&&files.length){clearInterval(iv);if(await shutterAuthorize())restoreLast(true)}else if(Date.now()-t0>90000){clearInterval(iv);say('Не удалось запустить музыку: приложение не загрузилось',1)}},800);return}
