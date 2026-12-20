@@ -112,3 +112,12 @@ addCss('player-polish',`
 @media(max-height:760px){#pl.full #eq{height:min(39vh,360px);min-height:150px;max-height:39vh;margin:8px auto 8px}#pl.full .pr4{margin-top:8px}#pl.full .pr3{margin-top:6px}}
 @media(prefers-reduced-transparency:reduce){#pl.full .ib2,#pl.full #pclose,#pl.full .pr4 button{backdrop-filter:none;-webkit-backdrop-filter:none;background-color:var(--card)}}
 `);
+
+/* fixed81 — шторка на GPU-композиторе, без тяжёлого backdrop-filter и с жестом закрытия вниз */
+addCss('drawer-motion',`
+#drawer{background:transparent!important;transition:background-color 240ms ease;overscroll-behavior:contain;touch-action:pan-y}
+#drawer.drawer-open{background:rgba(0,0,0,var(--drawer-dim,.46))!important}
+#dp,#dp.anim{position:relative;transform:translate3d(0,0,0);animation:none!important;transition:transform 280ms cubic-bezier(.22,.75,.25,1)!important;will-change:transform;backface-visibility:hidden;contain:layout paint;overscroll-behavior:contain;background-image:linear-gradient(180deg,rgba(5,24,28,.94),rgba(4,18,23,.98)),var(--theme-wall)!important;background-size:cover;background-position:center;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#dp button,#dp input{transform:translateZ(0)}
+@media(prefers-reduced-motion:reduce){#drawer,#dp{transition:none!important}}
+`);
