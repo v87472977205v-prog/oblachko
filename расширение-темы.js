@@ -25,15 +25,19 @@ function openThemes(){
  openAdm('Темы');const selected=obThemeId();
  $('#admb').innerHTML=`<div class="ob-themes"><div class="ob-theme-intro"><b>Внешний вид приложения</b><span>Выбери общую тему интерфейса.</span></div><div class="ob-theme-list">${OBL_THEMES.map(t=>`<button type="button" class="ob-theme${t.id===selected?' selected':''}" data-theme-choice="${t.id}" aria-pressed="${t.id===selected}"><span class="ob-theme-swatch ${t.id}"><i></i><i></i><i></i></span><span class="ob-theme-copy"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span><span class="ob-theme-check">${t.id===selected?icon('check'):''}</span></button>`).join('')}</div><p class="ob-theme-note">Liquid glass выключается автоматически при системной настройке уменьшенной прозрачности.</p></div>`;
 }
-function obTrustedShade(){const raw=localStorage.getItem('obl-shade-trust');if(raw!==null){try{return !!JSON.parse(raw)}catch(e){return false}}const old=ld('obl-shutter-auth',{repo:true,enc:true});return !!(old&&old.repo===false&&old.enc===false)}
+function obTrustedShade(){try{const raw=localStorage.getItem('obl-shade-trust');if(raw!==null)return !!JSON.parse(raw)}catch(e){}const old=ld('obl-shutter-auth',{repo:true,enc:true});return !!(old&&old.repo===false&&old.enc===false)}
 function obSetTrustedShade(on){sv('obl-shade-trust',!!on);if(on){Object.keys(KEYS||{}).forEach(r=>shutterKeySave(r,KEYS[r]));say('Это устройство запомнит доступ для музыки из шторки')}else{SHUTTER_OK.clear();Object.keys(KEYS||{}).forEach(r=>shutterKeyForget(r));say('Подтверждение при запуске из шторки включено')}}
 function openPlayerPrefs(){
- $('#pltrust').checked=obTrustedShade();$('#plleftforward').checked=ld('obl-left-forward',false)===true;
- if(obTrustedShade())Object.keys(KEYS||{}).forEach(r=>shutterKeySave(r,KEYS[r]));
+ const panel=$('#plprefs');if(!panel)return;
+ try{$('#pltrust').checked=obTrustedShade()}catch(e){}
  document.querySelectorAll('#plprefs [data-player-style]').forEach(b=>b.classList.toggle('selected',b.dataset.playerStyle===obPlayerStyle()));
- $('#plprefs').hidden=false;
+ panel.hidden=false;panel.setAttribute('aria-modal','true');
+ try{if(obTrustedShade())Object.keys(KEYS||{}).forEach(r=>shutterKeySave(r,KEYS[r]))}catch(e){}
 }
-$('#pmore').onclick=openPlayerPrefs;$('#plprefsback').onclick=()=>$('#plprefs').hidden=true;
+window.openPlayerPrefs=openPlayerPrefs;
+$('#pmore').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openPlayerPrefs()});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pmore');if(b){e.preventDefault();e.stopImmediatePropagation();openPlayerPrefs()}},true);
+$('#plprefsback').onclick=()=>$('#plprefs').hidden=true;
 $('#plprefs').addEventListener('click',e=>{if(e.target===e.currentTarget)$('#plprefs').hidden=true;const b=e.target.closest&&e.target.closest('[data-player-style]');if(b){obApplyPlayerStyle(b.dataset.playerStyle);document.querySelectorAll('#plprefs [data-player-style]').forEach(x=>x.classList.toggle('selected',x===b));return}});
 $('#pltrust').addEventListener('change',e=>obSetTrustedShade(e.target.checked));
 
@@ -235,4 +239,11 @@ addCss('player-controls-final', `
 #pl #pleft svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #pl #pleft.on{background:var(--acc)!important;color:var(--accink)!important;border-color:color-mix(in srgb,var(--acc) 65%,white)!important;box-shadow:0 0 14px color-mix(in srgb,var(--acc) 42%,transparent)!important}
 @media(max-width:390px){#pl.full #pcol{left:12px!important}#pl.full .pactions{right:12px!important}}
+`);
+
+addCss('player-menu-touch-fix', `
+/* Only the overflow menu remains at top right; remove the adjacent close X. */
+#pl #pclose{display:none!important}#pl.full .pactions{right:18px!important;z-index:20!important;pointer-events:auto!important}#pl.full #pmore{pointer-events:auto!important;position:relative;z-index:21!important}
+#pl.full #pcol{z-index:20!important;pointer-events:auto!important}
+#plprefs{z-index:40!important;pointer-events:auto!important}#plprefs .plprefs-panel{pointer-events:auto!important}
 `);
