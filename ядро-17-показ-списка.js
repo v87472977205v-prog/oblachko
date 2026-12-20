@@ -71,8 +71,8 @@ function render(){
   let html='';
   drawRepos();
   if(repoBlocked(R())){html='<div class="empty"><span class="big">🚫</span>Вы потеряли доступ к этому репозиторию</div>'}
-  else if(!isLocked(R(),'')&&needKey(R())){html=''+lkScr('Репозиторий зашифрован','AES-256: LOCKED')+'<button class="lockbtn unk" aria-label="Ввести пароль шифрования"><span class="lk">'+icon('lock')+'</span><span class="lt">Потяните, чтобы открыть</span></button>'}
-  else if(isLocked(R(),'')){html=''+lkScr('Репозиторий защищён паролем','ACCESS: PASSWORD')+'<button class="lockbtn unl" aria-label="Ввести пароль"><span class="lk">'+icon('lock')+'</span><span class="lt">Потяните, чтобы открыть</span></button>'}
+  else if(!isLocked(R(),'')&&needKey(R())){html=''+lkScr('Репозиторий зашифрован','AES-256: LOCKED')+'<button class="lockbtn unk" data-glass-source=".lkhero img" aria-label="Ввести пароль шифрования"><span class="lk">'+icon('lock')+'</span><span class="lt">Потяните, чтобы открыть</span></button>'}
+  else if(isLocked(R(),'')){html=''+lkScr('Репозиторий зашифрован','ACCESS: PASSWORD')+'<button class="lockbtn unl" data-glass-source=".lkhero img" aria-label="Ввести пароль"><span class="lk">'+icon('lock')+'</span><span class="lt">Потяните, чтобы открыть</span></button>'}
   else if(q){
     const L=files.filter(f=>f.repo===R()&&shIn(f)&&!isLocked(f.repo,f.path)&&f.name.toLowerCase().includes(q)).filter(ftOk).sort(cmp);
     html=L.length?L.map(f=>fileRow(f,true)).join(''):'<div class="empty"><span class="big">🔍</span>Ничего не найдено</div>';

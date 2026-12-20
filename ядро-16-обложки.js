@@ -114,15 +114,14 @@ const CVG=new Map();
 function cvGen(id){
   const f=files.find(x=>x.id==id),n=f?f.name:String(id),k=id+'|'+n;
   if(CVG.has(k))return CVG.get(k);
-  const h1=hueOf(n),h2=hueOf(n+'b'),h3=hueOf(n+'c'),h4=hueOf(n+'d'),h5=hueOf(n+'e');
-  const a=134+h1%44,l1=24+h2%16,l2=8+h3%9,ang=h4%360,s1=34+h5%18;
-  const c=(x,y,r,hh,ll,o)=>`<circle cx='${x}' cy='${y}' r='${r}' fill='hsl(${hh} ${s1}% ${ll}%)' opacity='${o}'/>`;
-  const svg=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' gradientTransform='rotate(${ang} .5 .5)'><stop offset='0' stop-color='hsl(${a} ${s1}% ${l1}%)'/><stop offset='1' stop-color='hsl(${a+16} ${s1+6}% ${l2}%)'/></linearGradient></defs><rect width='100' height='100' fill='url(%23g)'/>${c(10+h2%80,8+h3%40,16+h4%24,a-10,l1+12,.22)}${c(15+h3%75,60+h5%36,20+h1%26,a+22,l2+16,.2)}${c(70+h4%24,30+h2%50,8+h5%14,a+8,l1+20,.16)}<g fill='rgba(255,255,255,.88)'><ellipse cx='41' cy='68' rx='9' ry='6.5' transform='rotate(-18 41 68)'/><rect x='47' y='28' width='4.5' height='40'/><path d='M51.5 28q17 3 17 18q-6-9-17-9z'/></g></svg>`;
-  const u='data:image/svg+xml,'+encodeURIComponent(svg).replace(/'/g,'%27');
+  const h1=hueOf(n),h2=hueOf(n+'b'),h3=hueOf(n+'c'),h4=hueOf(n+'d');
+  const hue=150+h1%50,ang=h2%360;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="hsl(${hue} 40% 15%)"/><stop offset=".55" stop-color="hsl(${hue+18} 48% 8%)"/><stop offset="1" stop-color="#07110f"/></linearGradient><radialGradient id="shine" cx=".28" cy=".18" r=".82"><stop stop-color="hsla(${hue+20} 90% 80%/.4)"/><stop offset="1" stop-color="hsla(${hue} 85% 35%/0)"/></radialGradient><linearGradient id="glass" x1=".1" y1="0" x2=".9" y2="1"><stop stop-color="#fff" stop-opacity=".48"/><stop offset=".3" stop-color="hsl(${hue+15} 78% 68%)" stop-opacity=".17"/><stop offset="1" stop-color="#07131a" stop-opacity=".76"/></linearGradient><filter id="blur"><feGaussianBlur stdDeviation="28"/></filter></defs><rect width="600" height="600" fill="url(#bg)"/><circle cx="150" cy="155" r="155" fill="hsl(${hue+16} 80% 58%)" opacity=".23" filter="url(#blur)"/><circle cx="470" cy="430" r="180" fill="hsl(${hue+42} 80% 54%)" opacity=".17" filter="url(#blur)"/><path d="M-40 410 Q180 250 340 390 T650 240" fill="none" stroke="#dfffff" stroke-opacity=".18" stroke-width="2"/><g transform="rotate(${ang%28-14} 300 300)"><rect x="172" y="172" width="256" height="256" rx="78" fill="url(#glass)" stroke="#e9ffff" stroke-opacity=".72" stroke-width="2"/><rect x="187" y="187" width="226" height="226" rx="66" fill="none" stroke="#fff" stroke-opacity=".17"/><path d="M240 286v-24a60 60 0 0 1 120 0v24" fill="none" stroke="#efffff" stroke-opacity=".86" stroke-width="13" stroke-linecap="round"/><rect x="226" y="280" width="148" height="112" rx="28" fill="url(#glass)" stroke="#efffff" stroke-opacity=".8" stroke-width="3"/><circle cx="300" cy="324" r="10" fill="#f4ffff"/><path d="M300 334v25" stroke="#f4ffff" stroke-width="9" stroke-linecap="round"/></g><rect width="600" height="600" fill="url(#shine)"/><path d="M52 108 Q190 44 328 73" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/></svg>`;
+  const u='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   CVG.set(k,u);return u;
 }
 const cvUrl=id=>COV.get(id)||cvGen(id);
-const covInner=id=>`<img alt="" src="${cvUrl(id)}">`+(COV.get(id)?'':cvEqm);
+const covInner=id=>`<img alt="" src="${cvUrl(id)}">`;
 function cvPaint(id){document.querySelectorAll(`[data-cv="${id}"]`).forEach(el=>{el.innerHTML=covInner(id)})}
 function cvPlayer(f){
   const u=f&&cvUrl(f.id),pl=$('#pl');if(!pl)return;
