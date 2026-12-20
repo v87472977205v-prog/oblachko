@@ -200,24 +200,18 @@ let HOLD=false,LOADPLAY=false;
 const msState=()=>{try{if(MBG.on&&au.paused){navigator.mediaSession.playbackState='playing';return}navigator.mediaSession.playbackState=((loadingTrack&&LOADPLAY&&!HOLD)||!au.paused)?'playing':'paused'}catch(e){}};
 function msMeta(f){try{if('mediaSession' in navigator){const cu=COV.get(f.id);navigator.mediaSession.metadata=new MediaMetadata({title:f.name.replace(/\.[^.]+$/,''),artist:CVA.get(f.id)||'Мой архив',album:'Облачко',artwork:cu?[{src:cu,sizes:'512x512',type:'image/jpeg'}]:[]})}}catch(e){}}
 const msPos=()=>{try{if(MBG.on&&au.paused)return;if('mediaSession' in navigator&&au.duration>0&&isFinite(au.duration))navigator.mediaSession.setPositionState({duration:au.duration,playbackRate:au.playbackRate||1,position:Math.min(Math.max(0,au.currentTime),au.duration)})}catch(e){}};
-const SHUTTER_OK=new Set();
-function shutterAuthPrefs(){const v=ld('obl-shutter-auth',{repo:true,enc:true});return v&&typeof v==='object'?v:{repo:true,enc:true}}
+const SHUTTER_OK=new Set();let SHFWD=ld('obl-left-forward',false)===true;
+function shutterTrustedDevice(){return typeof obTrustedShade==='function'&&obTrustedShade()}
 async function shutterAuthorize(){
-  const f=lastAud()||audioList()[0];if(!f)return true;const pref=shutterAuthPrefs(),repoKey='r:'+f.repo,encKey='e:'+f.repo;
-  if(pref.repo!==false){
-    const l=lockOf(f.repo,'');if(l&&!await checkLock(l))return false;
-    if(!l&&!await unlock(f.repo,f.path||''))return false;SHUTTER_OK.add(repoKey);
-  }else if(!SHUTTER_OK.has(repoKey)){
-    const l=lockOf(f.repo,'');if(l&&!await checkLock(l))return false;
-    if(!l&&!await unlock(f.repo,f.path||''))return false;SHUTTER_OK.add(repoKey);
-  }
+  const f=lastAud()||audioList()[0];if(!f)return true;const trusted=shutterTrustedDevice();
+  if(trusted){if(!await unlock(f.repo,f.path||''))return false}
+  else{const l=lockOf(f.repo,'');if(l&&!await checkLock(l))return false;if(!l&&!await unlock(f.repo,f.path||''))return false}
   const encrypted=!!(f.enc||encOn(f.repo));
   if(encrypted){
-    if(pref.enc!==false){
-      const e=encOf(f.repo);if(e){const pw=await askPass('Пароль шифрования «'+f.repo+'»');if(pw===null)return false;try{KEYS[f.repo]=(await openEnc(pw,e)).dk;decAll().then(render)}catch(x){alert('Неверный пароль шифрования');return false}}
-      else if(!await ensureKey(f.repo))return false;SHUTTER_OK.add(encKey);
-    }else if(!SHUTTER_OK.has(encKey)){
-      if(!KEYS[f.repo]&&!await shutterKeyLoad(f.repo)&&!await ensureKey(f.repo))return false;SHUTTER_OK.add(encKey);
+    if(trusted){if(!KEYS[f.repo]&&!await shutterKeyLoad(f.repo)&&!await ensureKey(f.repo))return false}
+    else{
+      const e=encOf(f.repo);if(e){let bk=null;const bf=bioEOn(f.repo)?async()=>{bk=await bioELoad(f.repo);return !!bk}:undefined;const pw=await askPass('Пароль шифрования «'+f.repo+'»','password','',bf);if(pw===null)return false;try{if(pw===BIOOK&&bk)KEYS[f.repo]=bk;else KEYS[f.repo]=(await openEnc(pw,e)).dk;decAll().then(render)}catch(x){alert('Неверный пароль шифрования');return false}}
+      else if(!await ensureKey(f.repo))return false;
     }
   }
   return true;
@@ -236,13 +230,16 @@ function msPause(){HOLD=true;au.pause();msState()}
 function bindMS(){
   if(!('mediaSession' in navigator)||MBG.on)return;
   const ms=navigator.mediaSession;
-  for(const[a,h]of[['play',msPlay],['pause',msPause],['stop',msPause],['previoustrack',prevTrack],['nexttrack',nextTrack],
+  for(const[a,h]of[['play',msPlay],['pause',msPause],['stop',msPause],['previoustrack',SHFWD?nextTrack:prevTrack],['nexttrack',nextTrack],
     ['seekbackward',d=>{au.currentTime=Math.max(0,au.currentTime-((d&&d.seekOffset)||10));msPos()}],
     ['seekforward',d=>{au.currentTime=Math.min(au.duration||1e9,au.currentTime+((d&&d.seekOffset)||10));msPos()}],
     ['seekto',d=>{if(d.fastSeek&&au.fastSeek)au.fastSeek(d.seekTime);else au.currentTime=d.seekTime;msPos()}]])
     try{ms.setActionHandler(a,h)}catch(e){}
 }
 bindMS();
+function updateLeftEarbudButton(){const b=$('#pleft');if(!b)return;b.classList.toggle('on',SHFWD);b.setAttribute('aria-pressed',String(SHFWD));b.setAttribute('aria-label',SHFWD?'Левый наушник: следующий трек':'Левый наушник: предыдущий трек');b.title=SHFWD?'Левый наушник → следующий трек':'Левый наушник → предыдущий трек'}
+function setLeftEarbudForward(on){SHFWD=!!on;sv('obl-left-forward',SHFWD);bindMS();updateLeftEarbudButton();say(SHFWD?'Левый наушник переключает вперёд':'Левый наушник переключает назад')}
+$('#pleft').onclick=()=>setLeftEarbudForward(!SHFWD);updateLeftEarbudButton();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){bindMS();msState();msPos()}});
 au.addEventListener('seeked',msPos);au.addEventListener('ratechange',msPos);au.addEventListener('durationchange',msPos);
 au.addEventListener('play',()=>{HOLD=false;setPlBtn();markPlaying();msState();msPos()});au.addEventListener('pause',()=>{setPlBtn();markPlaying();msState()});
