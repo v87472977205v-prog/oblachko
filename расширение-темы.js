@@ -23,12 +23,18 @@ function obApplyTheme(id,quiet){
 }
 function openThemes(){
  openAdm('Темы');const selected=obThemeId();
- $('#admb').innerHTML=`<div class="ob-themes"><div class="ob-theme-intro"><b>Оформление приложения</b><span>Одна выбранная тема применяется ко всему интерфейсу.</span></div><div class="ob-theme-list">${OBL_THEMES.map(t=>`<button type="button" class="ob-theme${t.id===selected?' selected':''}" data-theme-choice="${t.id}" aria-pressed="${t.id===selected}"><span class="ob-theme-swatch ${t.id}"><i></i><i></i><i></i></span><span class="ob-theme-copy"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span><span class="ob-theme-check">${t.id===selected?icon('check'):''}</span></button>`).join('')}</div><p class="ob-theme-note">Liquid glass выключается автоматически при системной настройке уменьшенной прозрачности.</p></div>`;
+ $('#admb').innerHTML=`<div class="ob-themes"><div class="ob-theme-intro"><b>Внешний вид приложения</b><span>Выбери общую тему интерфейса.</span></div><div class="ob-theme-list">${OBL_THEMES.map(t=>`<button type="button" class="ob-theme${t.id===selected?' selected':''}" data-theme-choice="${t.id}" aria-pressed="${t.id===selected}"><span class="ob-theme-swatch ${t.id}"><i></i><i></i><i></i></span><span class="ob-theme-copy"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span><span class="ob-theme-check">${t.id===selected?icon('check'):''}</span></button>`).join('')}</div><p class="ob-theme-note">Liquid glass выключается автоматически при системной настройке уменьшенной прозрачности.</p></div>`;
 }
-function openPlayerStyles(){
- openAdm('Плеер');const player=obPlayerStyle();
- $('#admb').innerHTML=`<div class="ob-themes"><div class="ob-theme-intro"><b>Дизайн плеера</b><span>Выбери форму обложки. Она остаётся видимой во время воспроизведения и на паузе.</span></div><div class="ob-player-list">${[['9','Плоский премиум','Прямоугольная обложка и строгие органы управления'],['6','Винил','Круглая обложка с объёмным виниловым ободом']].map(([id,name,desc])=>`<button type="button" class="ob-player-choice${player===id?' selected':''}" data-player-choice="${id}" aria-pressed="${player===id}"><span class="ob-player-art ${id==='6'?'round':'flat'}"></span><span class="ob-theme-copy"><b>${name}</b><small>${desc}</small></span><span class="ob-theme-check">${player===id?icon('check'):''}</span></button>`).join('')}</div></div>`;
+const obShutterAuth=()=>{const v=ld('obl-shutter-auth',{repo:true,enc:true});return v&&typeof v==='object'?v:{repo:true,enc:true}};
+function obSaveShutterAuth(){const v={repo:$('#plauthrepo').checked,enc:$('#plauthenc').checked};sv('obl-shutter-auth',v);say('Настройки запуска из шторки сохранены')}
+function openPlayerPrefs(){
+ const a=obShutterAuth();$('#plauthrepo').checked=a.repo!==false;$('#plauthenc').checked=a.enc!==false;
+ document.querySelectorAll('#plprefs [data-player-style]').forEach(b=>b.classList.toggle('selected',b.dataset.playerStyle===obPlayerStyle()));
+ $('#plprefs').hidden=false;
 }
+$('#pmore').onclick=openPlayerPrefs;$('#plprefsback').onclick=()=>$('#plprefs').hidden=true;
+$('#plprefs').addEventListener('click',e=>{if(e.target===e.currentTarget)$('#plprefs').hidden=true;const b=e.target.closest&&e.target.closest('[data-player-style]');if(b){obApplyPlayerStyle(b.dataset.playerStyle);document.querySelectorAll('#plprefs [data-player-style]').forEach(x=>x.classList.toggle('selected',x===b));return}});
+$('#plauthrepo').addEventListener('change',obSaveShutterAuth);$('#plauthenc').addEventListener('change',obSaveShutterAuth);
 /* Темы доступны всем учётным записям через Настройки приложения, не через каталог расширений. */
 addCss('themes',`
 .th.fo svg{width:38px;height:34px;overflow:visible;color:var(--acc)}.th.fo svg path:first-child{fill:color-mix(in srgb,var(--acc) 64%,#ffe1a0);stroke:color-mix(in srgb,var(--acc) 85%,#fff);stroke-width:1.3}.th.fo svg path:last-child{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.2}
@@ -96,7 +102,7 @@ obApplyTheme(obThemeId(),true);obApplyPlayerStyle(obPlayerStyle());
 const pwGlassSync=()=>{const p=$('#pw'),c=p&&p.querySelector('.pwb');if(p&&c&&p.classList.contains('scr')){p.setAttribute('data-glass','panel');c.setAttribute('data-glass','panel')}else if(p){p.removeAttribute('data-glass');if(c)c.removeAttribute('data-glass')}};
 if($('#pw'))new MutationObserver(pwGlassSync).observe($('#pw'),{attributes:true,attributeFilter:['class']});pwGlassSync();
 $('#setup .stmain')?.setAttribute('data-glass','panel');
-$('#admb').addEventListener('click',e=>{const p=e.target.closest&&e.target.closest('[data-player-choice]');if(p){obApplyPlayerStyle(p.dataset.playerChoice);openPlayerStyles();say(p.dataset.playerChoice==='6'?'Виниловый плеер выбран':'Плоский стиль плеера выбран');return}const b=e.target.closest&&e.target.closest('[data-theme-choice]');if(!b)return;obApplyTheme(b.dataset.themeChoice,true);openThemes();say('Тема применена')});
+$('#admb').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-theme-choice]');if(!b)return;obApplyTheme(b.dataset.themeChoice,true);openThemes();say('Тема применена')});
 
 /* fixed80 — новое общее оформление полноэкранного плеера, независимо от выбранной темы */
 addCss('player-polish',`
@@ -188,4 +194,33 @@ addCss('mobile-performance',`
  .tile,.f,button{ -webkit-tap-highlight-color:transparent}
 }
 @media(hover:none){button:active,.btn:active{transition:transform .1s ease!important}}
+`);
+
+/* fixed86 — balanced player layout across phone, tablet and desktop */
+addCss('responsive-player', `
+.ob-theme-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:5px;margin:0 0 18px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--bg) 54%,transparent)}
+.ob-theme-tabs button{min-height:42px;border:0!important;border-radius:12px!important;background:transparent!important;color:var(--mute);font-size:13px;font-weight:600;box-shadow:none!important;padding:8px!important}
+.ob-theme-tabs button.active{background:color-mix(in srgb,var(--acc) 20%,var(--card))!important;color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)!important}
+#pl.full{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:0;width:100vw;max-width:none;margin:0 auto}
+#pl.full #eq{width:min(70vw,32vh,340px)!important;height:min(70vw,32vh,340px)!important;min-height:0!important;max-height:none!important;flex:0 0 auto;margin:clamp(8px,2.2vh,20px) auto clamp(12px,2.6vh,24px)!important}
+#pl.full[data-player-style="6"] #eq{width:min(68vw,32vh,340px)!important;height:min(68vw,32vh,340px)!important}
+#pl.full .pr1{flex:none;width:min(100%,680px);align-self:center;min-height:58px;margin:0 auto 5px;padding-left:48px;padding-right:48px}
+#pl.full #pt{font-size:clamp(17px,4.6vw,24px);line-height:1.2}
+#pl.full #partist{font-size:clamp(12px,3.4vw,16px)}
+#pl.full .pr2{width:min(100%,680px);align-self:center;margin:clamp(10px,2vh,18px) auto 2px}
+#pl.full .pr3{width:min(100%,560px);align-self:center;justify-content:center;margin:clamp(13px,2.6vh,22px) auto 0;gap:clamp(16px,5vw,30px)}
+#pl.full .pr3 .ib2{width:clamp(54px,14vw,72px);height:clamp(54px,14vw,72px)}
+#pl.full .pr3 .big{width:clamp(76px,19vw,96px);height:clamp(76px,19vw,96px)}
+#pl.full .pr4{width:min(100%,620px);align-self:center;justify-content:center;flex-wrap:wrap;margin:clamp(14px,2.5vh,22px) auto 0;gap:clamp(10px,3vw,20px)}
+#pl.full .pr4 button{width:clamp(48px,12vw,66px);height:clamp(48px,12vw,66px);padding:0}
+@media(min-width:700px){#pl.full{padding-left:32px!important;padding-right:32px!important}#pl.full #eq{width:min(34vh,380px)!important;height:min(34vh,380px)!important}#pl.full[data-player-style="6"] #eq{width:min(34vh,380px)!important;height:min(34vh,380px)!important}#pl.full .pr1,#pl.full .pr2{max-width:700px}#pl.full .pr3{max-width:560px}#pl.full .pr4{max-width:660px}}
+@media(max-height:680px){#pl.full{justify-content:flex-start;overflow-y:auto;padding-top:max(7px,env(safe-area-inset-top))!important;padding-bottom:max(8px,env(safe-area-inset-bottom))!important}#pl.full #eq{width:min(48vw,27vh,260px)!important;height:min(48vw,27vh,260px)!important;margin:4px auto 8px!important}#pl.full[data-player-style="6"] #eq{width:min(48vw,27vh,260px)!important;height:min(48vw,27vh,260px)!important}#pl.full .pr3{margin-top:8px}#pl.full .pr4{margin-top:8px}}
+@media(prefers-reduced-motion:reduce){.ob-theme-tabs button{transition:none!important}}
+`);
+
+addCss('player-preferences', `
+#pl .pactions{display:flex;align-items:center;gap:6px;flex:none}#pl #pmore{width:34px;height:34px;padding:0;display:grid;place-items:center;color:var(--mute);background:color-mix(in srgb,var(--ink) 7%,transparent)}#pl #pmore svg{width:20px;height:20px;fill:currentColor}
+#pl.full .pactions{position:absolute;top:max(14px,env(safe-area-inset-top));right:18px;z-index:2}#pl.full #pclose,#pl.full #pmore{width:44px;height:44px}
+#plprefs{position:fixed;inset:0;z-index:25;display:flex;align-items:stretch;justify-content:center;background:var(--bgfx);color:var(--ink);overflow:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#plprefs[hidden]{display:none!important}.plprefs-panel{width:min(100%,760px);min-height:100%;background-image:linear-gradient(180deg,rgba(3,17,18,.86),rgba(3,17,18,.96)),var(--theme-wall);background-position:center;background-size:cover}.plprefs-panel>header{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(9px)}.plprefs-panel>header button{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink);font-size:30px;line-height:1}.plprefs-panel>header div{display:flex;flex-direction:column;gap:3px}.plprefs-panel>header b{font-size:17px}.plprefs-panel>header small{font-size:12px;color:var(--mute)}.plprefs-body{padding:22px 18px 34px}.plprefs-body h3{font-size:16px;margin:20px 0 6px}.plprefs-body p{color:var(--mute);font-size:13px;line-height:1.45;margin:0 0 12px}.plprefs-styles{display:grid;grid-template-columns:1fr 1fr;gap:12px}.plprefs-styles button{position:relative;min-height:144px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line)!important;border-radius:20px!important;background:color-mix(in srgb,var(--card) 68%,transparent)!important;color:var(--ink)}.plprefs-styles button.selected{border-color:var(--acc)!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 50%,transparent),inset 0 1px 0 rgba(255,255,255,.25)!important}.plprefs-styles button b{font-size:14px}.plprefs-styles button small{font-size:11px;color:var(--mute)}.plprefs-styles button>i{position:absolute;right:12px;top:12px;width:18px;height:18px;border:1px solid var(--line);border-radius:50%}.plprefs-styles button.selected>i{background:var(--acc);border-color:var(--acc);box-shadow:inset 0 0 0 4px var(--card)}.plprefs-art{width:54px;height:54px;background:linear-gradient(145deg,color-mix(in srgb,var(--acc) 35%,#fff4),color-mix(in srgb,var(--card) 70%,#000));border:1px solid #ffffff70;box-shadow:inset 0 0 0 5px #0003,0 6px 14px #0005}.plprefs-art.square{border-radius:12px}.plprefs-art.circle{border-radius:50%;background:repeating-radial-gradient(circle,#ffffff20 0 1px,transparent 1px 5px),linear-gradient(145deg,color-mix(in srgb,var(--acc) 35%,#fff4),color-mix(in srgb,var(--card) 70%,#000))}.plprefs-toggle{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 12px;margin:8px 0;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--card) 65%,transparent)}.plprefs-toggle span{display:flex;flex-direction:column;gap:4px}.plprefs-toggle b{font-size:14px}.plprefs-toggle small{font-size:11px;color:var(--mute)}.plprefs-toggle input{flex:none;width:22px;height:22px;accent-color:var(--acc)}
+@media(min-width:760px){#plprefs{align-items:center;background:rgba(0,0,0,.64);backdrop-filter:blur(5px)}.plprefs-panel{min-height:0;max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:24px;box-shadow:0 24px 70px #0008}}
 `);

@@ -26,7 +26,7 @@ $('#admb').addEventListener('click',e=>{
   else $('#'+k).click();
 });
 $('#admb').addEventListener('click',e=>{const b=e.target.closest('[data-set]');if(!b)return;const k=b.dataset.set;
-  const ACT={upd:appUpdate,ulg:ulShow},SETK={themes:openThemes,player:openPlayerStyles,cov:openCov,lks:openLks,cch:openCache,raw:openRaw,inst:()=>instPage(true)},ADMK={usr:openUsers,acc:openAccList,jrn:openJournal,key:makeKey,ann:openAnn,ext:openExtAdmin,stat:openStats,adx:openAdx};
+  const ACT={upd:appUpdate,ulg:ulShow},SETK={themes:openThemes,cov:openCov,lks:openLks,cch:openCache,raw:openRaw,inst:()=>instPage(true)},ADMK={usr:openUsers,acc:openAccList,jrn:openJournal,key:makeKey,ann:openAnn,ext:openExtAdmin,stat:openStats,adx:openAdx};
   if(ACT[k]){ACT[k]();return}
   if(SETK[k]){EXLAUNCH=false;fromSet=true;admParent=drawSettings;SETK[k]();return}
   if(ADMK[k]){if(!isAdmin())return;EXLAUNCH=false;fromSet=true;admParent=drawConsole;ADMK[k]()}  /* консоль и всё из неё — только у владельца */

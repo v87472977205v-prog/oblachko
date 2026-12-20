@@ -85,24 +85,22 @@ async function playAt(i,auto=true,resume=false,force=false){
     const u=ready||await waitUrl(f,force);if(tok!==playTok)return;
     const rp=resume?PS[f.id]:0;au.src=u;cvEnsure(f,true);applySpd();if(rp>3)au.addEventListener('loadedmetadata',()=>{au.currentTime=rp},{once:true});
     if(LOADPLAY&&!HOLD)await stallP(au.play(),15000);
-    failRun=0;RETRIED.delete(f.id);
+    failRun=0;RETRIED.delete(f.id);RETRYLOAD.delete(f.id);
     pfPlan();
   }catch(x){
     if(tok===playTok){
+      const msg=String(err(x)),n=RETRYLOAD.get(f.id)||0;
       if(x&&x.name==='AbortError'){}
-      else if(!force&&x&&x.message==='Загрузка зависла'){
-        const j=DLJ.get(f.id);if(j)try{j.cancel()}catch(e){}
-        _pend.delete(f.id);setTimeout(()=>{if(tok===playTok)playAt(i,auto,resume,true)},300);
-      }
       else if(x&&x.name==='NotAllowedError')say('Нажмите ▶, чтобы продолжить');
-      else if(!force&&!/ключ|пароль|Отменено|Нет связи/i.test(String(err(x)))){
-        /* временный сбой загрузки: один тихий повтор со свежей ссылкой на файл */
-        const j=DLJ.get(f.id);if(j)try{j.cancel()}catch(e){}
-        _pend.delete(f.id);await freshFid(f);setTimeout(()=>{if(tok===playTok)playAt(i,auto,resume,true)},300);
-      }
-      else{
-        say('Не удалось воспроизвести: '+err(x),1);failRun++;
-        if(auto&&failRun<3&&calcNext()>=0)setTimeout(()=>{if(tok===playTok)playAt(calcNext())},1500);
+      else if(!/ключ|пароль|Отменено|Нет связи|кодек не поддерживается/i.test(msg)&&n<2){
+        /* Два ограниченных повтора с обновлением Telegram file reference. Раньше принудительная вторая загрузка сразу бросала трек. */
+        RETRYLOAD.set(f.id,n+1);const j=DLJ.get(f.id);if(j)try{j.cancel()}catch(e){}
+        _pend.delete(f.id);await freshFid(f);const delay=n?1400:450;
+        setTimeout(()=>{if(tok===playTok)playAt(i,auto,resume,true)},delay);
+        say(n?'Связь всё ещё нестабильна — повторяю загрузку…':'Подкачка прервалась — восстанавливаю соединение…');
+      }else{
+        RETRYLOAD.delete(f.id);say('Не удалось воспроизвести: '+msg+' — нажмите ▶, чтобы попробовать ещё раз',1);failRun++;
+        if(auto&&failRun<3&&calcNext()>=0)setTimeout(()=>{if(tok===playTok)playAt(calcNext())},1200);
       }
     }
   }
@@ -114,7 +112,7 @@ function kickPlay(tok){
   setTimeout(k,300);setTimeout(k,1500);setTimeout(k,4000);
 }
 function startPlayer(id){try{shClose()}catch(e){}sv('tgmode','norm');{const f0=files.find(x=>x.id===id);if(f0)jonce('play',f0)}pq=audioList();SH={o:[],p:0,len:0};playAt(pq.findIndex(f=>f.id===id))}
-let failRun=0;const RETRIED=new Map();
+let failRun=0;const RETRIED=new Map(),RETRYLOAD=new Map();
 async function keyForPlay(r){
   if(KEYS[r]||!encOf(r))return true;
   if(document.visibilityState==='hidden')await new Promise(res=>{const h=()=>{if(document.visibilityState==='visible'){document.removeEventListener('visibilitychange',h);res()}};document.addEventListener('visibilitychange',h)});
@@ -144,7 +142,7 @@ async function pfRun(){
     while(PFQ.length){
       if(OFFLINE)break;
       if(!client||!BGS.ok){pfLater(3000);break}   /* соединение ещё поднимается: вернёмся к подкачке чуть позже, а не бросаем её */
-      if(loadingTrack){await sleep(400);continue}   /* текущему треку канал нужнее */
+      if(loadingTrack){pfLater(900);break}   /* не крутим бесконечный цикл ожидания, пока срочно загружается текущий трек */
       const f=PFQ.shift();
       if(C.has(f.id)||WARM.has(f.id))continue;
       try{
@@ -202,12 +200,35 @@ let HOLD=false,LOADPLAY=false;
 const msState=()=>{try{if(MBG.on&&au.paused){navigator.mediaSession.playbackState='playing';return}navigator.mediaSession.playbackState=((loadingTrack&&LOADPLAY&&!HOLD)||!au.paused)?'playing':'paused'}catch(e){}};
 function msMeta(f){try{if('mediaSession' in navigator){const cu=COV.get(f.id);navigator.mediaSession.metadata=new MediaMetadata({title:f.name.replace(/\.[^.]+$/,''),artist:CVA.get(f.id)||'Мой архив',album:'Облачко',artwork:cu?[{src:cu,sizes:'512x512',type:'image/jpeg'}]:[]})}}catch(e){}}
 const msPos=()=>{try{if(MBG.on&&au.paused)return;if('mediaSession' in navigator&&au.duration>0&&isFinite(au.duration))navigator.mediaSession.setPositionState({duration:au.duration,playbackRate:au.playbackRate||1,position:Math.min(Math.max(0,au.currentTime),au.duration)})}catch(e){}};
+const SHUTTER_OK=new Set();
+function shutterAuthPrefs(){const v=ld('obl-shutter-auth',{repo:true,enc:true});return v&&typeof v==='object'?v:{repo:true,enc:true}}
+async function shutterAuthorize(){
+  const f=lastAud()||audioList()[0];if(!f)return true;const pref=shutterAuthPrefs(),repoKey='r:'+f.repo,encKey='e:'+f.repo;
+  if(pref.repo!==false){
+    const l=lockOf(f.repo,'');if(l&&!await checkLock(l))return false;
+    if(!l&&!await unlock(f.repo,f.path||''))return false;SHUTTER_OK.add(repoKey);
+  }else if(!SHUTTER_OK.has(repoKey)){
+    const l=lockOf(f.repo,'');if(l&&!await checkLock(l))return false;
+    if(!l&&!await unlock(f.repo,f.path||''))return false;SHUTTER_OK.add(repoKey);
+  }
+  const encrypted=!!(f.enc||encOn(f.repo));
+  if(encrypted){
+    if(pref.enc!==false){
+      const e=encOf(f.repo);if(e){const pw=await askPass('Пароль шифрования «'+f.repo+'»');if(pw===null)return false;try{KEYS[f.repo]=(await openEnc(pw,e)).dk;decAll().then(render)}catch(x){alert('Неверный пароль шифрования');return false}}
+      else if(!await ensureKey(f.repo))return false;SHUTTER_OK.add(encKey);
+    }else if(!SHUTTER_OK.has(encKey)){
+      if(!KEYS[f.repo]&&!await ensureKey(f.repo))return false;SHUTTER_OK.add(encKey);
+    }
+  }
+  return true;
+}
 async function msPlay(){
   if(loadingTrack){HOLD=false;LOADPLAY=true;msState();return}   /* нажали «play», пока трек грузится — начнёт играть сразу после загрузки */
   if(pi>=0&&pq[pi]&&au.src){try{await au.play()}catch(e){}return}
   if(shWaveLast()){try{shResume(true)}catch(e){}return}
   /* приложение только что открылось из шторки и ещё читает данные: ждём, а не молчим */
-  if(!ready||!files.length){say('Запускаю музыку…');const t0=Date.now(),iv=setInterval(()=>{if(ready&&files.length){clearInterval(iv);restoreLast(true)}else if(Date.now()-t0>90000){clearInterval(iv);say('Не удалось запустить музыку: приложение не загрузилось',1)}},800);return}
+  if(!ready||!files.length){say('Запускаю музыку…');const t0=Date.now(),iv=setInterval(async()=>{if(ready&&files.length){clearInterval(iv);if(await shutterAuthorize())restoreLast(true)}else if(Date.now()-t0>90000){clearInterval(iv);say('Не удалось запустить музыку: приложение не загрузилось',1)}},800);return}
+  if(!await shutterAuthorize())return;
   restoreLast(true);                                              /* плеер был закрыт или страница перезапущена — включаем последний трек */
 }
 function msPause(){HOLD=true;au.pause();msState()}
