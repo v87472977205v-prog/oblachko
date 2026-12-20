@@ -16,7 +16,7 @@
    Откат: убрать файл из модули.js и строку «fixed45» из ядро-08 — экран вернётся к прежнему виду.
    Нужно из других файлов: extMine, qkExtra, extName, isAdmin, EXTS, ld, sv, icon, esc, say, onApp, addCss, openExtSet, fromSet, admParent. ===== */
 const LKD={L:'tglkl',R:'tglkr'};
-let LKDGL=null,LKDGLTheme='',LKDGLShotTheme='',LKDGLRefresh=false,LKDGLWatch=null;
+let LKDGL=null,LKDGLTheme='',LKDGLShotTheme='',LKDGLRefresh=false,LKDGLWatch=null,LKDGLSize='';
 function lkdRefreshGlassSnapshot(){
   if(!LKDGL||!LKDGL.webglInitialized||typeof html2canvas!=='function')return;
   if(LKDGLRefresh)return;LKDGLRefresh=true;
@@ -27,7 +27,7 @@ function lkdRefreshGlassSnapshot(){
 }
 function lkdGlassSurface(){
   const hero=document.querySelector('#list .lkhero');
-  if(!hero){if(LKDGL&&LKDGL.element.parentNode)LKDGL.element.remove();return}
+  if(!hero){LKDGLSize='';if(LKDGL&&LKDGL.element.parentNode)LKDGL.element.remove();return}
   const theme=document.querySelector('#list .lkscr')?.dataset.lockTheme||'aqua';
   if(!LKDGL&&typeof Container==='function'&&typeof html2canvas==='function'){
     window.glassControls={edgeIntensity:.035,rimIntensity:.12,baseIntensity:.018,edgeDistance:.19,rimDistance:.62,baseDistance:.1,cornerBoost:.025,rippleEffect:.22,blurRadius:1.25,tintOpacity:.025};
@@ -38,7 +38,7 @@ function lkdGlassSurface(){
   if(!LKDGL)return;
   const moved=LKDGL.element.parentNode!==hero;if(moved)hero.appendChild(LKDGL.element);
   if(LKDGL.gl)hero.classList.add('lk-liquid-ready');else hero.classList.remove('lk-liquid-ready');
-  requestAnimationFrame(()=>{try{LKDGL&&LKDGL.updateSizeFromDOM()}catch(e){}});
+  const r=hero.getBoundingClientRect(),size=Math.round(r.width)+'x'+Math.round(r.height);if(size!==LKDGLSize){LKDGLSize=size;requestAnimationFrame(()=>{try{LKDGL&&LKDGL.updateSizeFromDOM()}catch(e){}})}
   if(LKDGLTheme&&theme!==LKDGLTheme)lkdRefreshGlassSnapshot();
   LKDGLTheme=theme;
 }
@@ -46,7 +46,7 @@ const LKD_GLASS_SURFACES='#dp,#adm,#ask,#shp,#pw.scr .pwb,#ntsh .b,#pickl,#rml,#
 const LKD_GLASS_BUTTONS='#setup #go,#setup #askb,#setup #rgok,#setup #eye,#top button,#rbar button,#vtop button,#vbot button,#fab,#fabm button,#dp button,#adm .ah button,#admb button,#ask button,#shp button,#pw.scr button,#ntsh button,#pickl button,#rml button,#vmenu button,#sortm button,#fltm button,#up button,#qks button,.pg button,.rt-create';
 function lkdStampGlass(root){if(!root)return;const set=(el,val)=>{if(el&&el.setAttribute&&!el.hasAttribute('data-glass'))el.setAttribute('data-glass',val)};try{if(root.nodeType===1&&root.matches(LKD_GLASS_SURFACES))set(root,'panel');if(root.nodeType===1&&root.matches(LKD_GLASS_BUTTONS)&&!root.matches('.lockbtn,.lk-liquid-surface'))set(root,'button');root.querySelectorAll&&root.querySelectorAll(LKD_GLASS_SURFACES).forEach(el=>set(el,'panel'));root.querySelectorAll&&root.querySelectorAll(LKD_GLASS_BUTTONS).forEach(el=>{if(!el.matches('.lockbtn,.lk-liquid-surface'))set(el,'button')})}catch(e){}}
 lkdStampGlass(document);
-new MutationObserver(rs=>rs.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1)lkdStampGlass(n)}))).observe(document.body,{childList:true,subtree:true});
+const LKD_GLASS_PENDING=new Set();let LKD_GLASS_RAF=0;new MutationObserver(rs=>{for(const r of rs)for(const n of r.addedNodes)if(n.nodeType===1)LKD_GLASS_PENDING.add(n);if(!LKD_GLASS_RAF&&LKD_GLASS_PENDING.size)LKD_GLASS_RAF=requestAnimationFrame(()=>{LKD_GLASS_RAF=0;for(const n of LKD_GLASS_PENDING)lkdStampGlass(n);LKD_GLASS_PENDING.clear()})}).observe(document.body,{childList:true,subtree:true});
 const lkdAvail=()=>[...extMine().filter(e=>e.id!=='quick'),...(typeof qkExtra==='function'?qkExtra():[])];
 const lkdPick=k=>{const id=ld(k,'');return id?lkdAvail().find(e=>e.id===id)||null:null};
 function lkdOpen(id){const x=lkdAvail().find(q=>q.id===id);if(!x)return;if(x.virt){fromSet=false;admParent=null;x.open()}else extLaunch(x)}   /* fixed47: выход из расширения — обратно на экран блокировки */
@@ -175,4 +175,23 @@ body.lk-sl.pl-on .lkside{bottom:calc(160px + 60px + 24px + env(safe-area-inset-b
 #list .lockbtn .lk{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.46);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
 @media(max-height:600px){#list .lkcaption{bottom:18px}#list .lkcaption h1{font-size:30px}}
 @media(prefers-reduced-motion:reduce){#list .lkhero img,#list .lkhero::before,#list .lkhero::after{animation:none!important}}
+`);
+
+/* fixed80 — более чистая тема экрана блокировки + лёгкое движение на мобильных устройствах */
+addCss('lkd-finish',`
+body:has(.lkscr){background-image:linear-gradient(180deg,rgba(3,16,22,.40),rgba(3,17,22,.56)),var(--theme-wall);background-position:center;background-size:cover;background-attachment:fixed}
+#list:has(.lkscr){background:transparent!important}
+#list .lk-head{display:block!important;left:22px;right:22px;top:clamp(20px,4vh,36px);padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#list .lk-head h1{width:max-content;max-width:100%;padding:0;margin:0;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#f5ffff;font:500 clamp(32px,8vw,42px)/1.04 Georgia,'Times New Roman',serif;letter-spacing:-.035em;text-shadow:0 2px 22px rgba(0,0,0,.48)}
+#list .lk-center-art{z-index:4!important;top:54%;width:min(70vw,290px);filter:drop-shadow(0 22px 36px rgba(0,12,23,.34))}
+#list .lk-liquid-core{z-index:1;width:82%;height:82%;border-radius:50%;transform:none;border:1.5px solid rgba(239,255,255,.84);background:radial-gradient(ellipse at 28% 18%,rgba(255,255,255,.32),transparent 36%),linear-gradient(145deg,rgba(214,255,255,.14),rgba(9,68,91,.14) 48%,rgba(2,16,28,.36)),var(--theme-wall);background-position:center,center,center 48%;background-size:auto,auto,cover;box-shadow:inset 0 2px 0 rgba(255,255,255,.82),inset 0 -12px 28px rgba(0,12,32,.32),0 0 0 7px rgba(240,255,255,.055),0 0 42px color-mix(in srgb,var(--acc) 26%,transparent)}
+#list .lk-liquid-core img{inset:0;width:100%;height:100%;object-fit:cover;object-position:center 48%;opacity:.72;mix-blend-mode:normal;filter:saturate(1.22) contrast(1.08);transform:none;border-radius:50%}
+#list .lk-liquid-core i{background:radial-gradient(ellipse at 25% 16%,rgba(255,255,255,.42),transparent 28%),linear-gradient(145deg,rgba(255,255,255,.13),transparent 50%,rgba(180,243,255,.13));mix-blend-mode:screen}
+#list .lk-crystal-lines{display:none!important}
+#list .lkhero::before{filter:none!important;animation:none!important;opacity:.14!important}
+#list .lkhero::after{animation:none!important;background:linear-gradient(180deg,rgba(255,255,255,.15),transparent 13%,transparent 72%,rgba(0,8,18,.43))!important}
+#list .lkhero img{animation:none!important;transform:scale(1.015)!important}
+#list .lkscr{background:transparent!important}
+@media(prefers-reduced-motion:reduce){#list .lkhero img,#list .lkhero::before,#list .lkhero::after{animation:none!important}}
+@media(max-height:600px){#list .lk-center-art{width:min(52vw,220px);top:53%}}
 `);

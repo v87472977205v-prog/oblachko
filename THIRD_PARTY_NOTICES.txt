@@ -1,14 +1,9 @@
-Third-party components used in the lock-screen visual effect
+Third-party notices (flattened for phone uploads)
 
-1) dashersw/liquid-glass-js — MIT License
-https://github.com/dashersw/liquid-glass-js
-Bundled files: vendor/liquid-glass-js/container.js, button.js, glass.css.
-Local integration uses its Container WebGL refraction layer over the themed lock-screen art.
-License: vendor/liquid-glass-js/LIQUID-GLASS-JS-LICENSE.txt
+Liquid Glass JS
+Files: liquid-glass-container.js, liquid-glass-button.js, liquid-glass-glass.css.
+License: liquid-glass-LICENSE.txt and liquid-glass-container-LICENSE.txt.
 
-2) html2canvas 1.4.1 — MIT License
-https://github.com/niklasvh/html2canvas
-Bundled file: vendor/liquid-glass-js/html2canvas.min.js; used for the WebGL library's local page snapshot, no remote fetch at runtime.
-License: vendor/liquid-glass-js/HTML2CANVAS-LICENSE.txt
-
-This app is a classic-script PWA rather than a React application. React Three Fiber and ShaderGradient were not bundled; their runtime expects a React/Three stack and would require converting the app architecture. Paper's liquid-logo is a logo/metal shader rather than a whole-screen glass refraction tool.
+html2canvas 1.4.1
+File: liquid-glass-html2canvas.min.js. Used for local page snapshotting by the Liquid Glass WebGL library.
+License: liquid-glass-html2canvas-LICENSE.txt.

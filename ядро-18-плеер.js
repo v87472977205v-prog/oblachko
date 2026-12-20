@@ -275,8 +275,8 @@ function fitEq(){const r=window.devicePixelRatio||1;eq.width=Math.max(1,eq.clien
 let eLast=0;
 function eqLoop(t){
   if(!$('#pl').classList.contains('full')){eraf=0;return}
-  if(document.hidden||t-eLast<30){eraf=requestAnimationFrame(eqLoop);return}eLast=t;
-  if(t-elt>130){elt=t;for(let i=0;i<NB;i++)en[i]=Math.random()}
+  if(document.hidden){eraf=0;return}if(t-eLast<30){eraf=requestAnimationFrame(eqLoop);return}eLast=t;
+  if(t-elt>130){elt=t;if(!au.paused){for(let i=0;i<NB;i++)en[i]=Math.random()}else en.fill(.012)}
   const r=window.devicePixelRatio||1,W=eq.width,H=eq.height,on=!au.paused;
   const bw=Math.max(2*r,W/NB*.34),gap=(W-NB*bw)/(NB-1);
   ex.clearRect(0,0,W,H);ex.fillStyle=eCol;
@@ -287,7 +287,7 @@ function eqLoop(t){
     const tg=on?Math.max(.03,shape*wave*(.3+.7*er[i])):.025;
     eb[i]+=(tg-eb[i])*.16;
     const h=Math.max(bw,eb[i]*H*.62),x=i*(bw+gap),y=(H-h)/2;
-    ex.globalAlpha=on?.45+.55*shape:.35;
+    ex.globalAlpha=on?.3+.48*shape:.16;
     if(!on&&Math.abs(x+bw/2-W/2)<Math.min(W,H)*.2)continue;
     ex.beginPath();if(ex.roundRect)ex.roundRect(x,y,bw,h,bw/2);else ex.rect(x,y,bw,h);ex.fill();
   }
@@ -296,10 +296,13 @@ function eqLoop(t){
     ex.globalAlpha=.9;ex.fillStyle=eCol;ex.beginPath();ex.moveTo(cx-q*.55,cy-q*.8);ex.lineTo(cx+q*.9,cy);ex.lineTo(cx-q*.55,cy+q*.8);ex.closePath();ex.fill();
   }
   ex.globalAlpha=1;
-  eraf=requestAnimationFrame(eqLoop);
+  eraf=on?requestAnimationFrame(eqLoop):0;
 }
 function startEq(){const cs=getComputedStyle(document.documentElement);eCol=cs.getPropertyValue('--acc').trim()||eCol;eBg=cs.getPropertyValue('--bg').trim()||eBg;requestAnimationFrame(()=>{fitEq();if(!eraf)eraf=requestAnimationFrame(eqLoop)})}
 function stopEq(){if(eraf)cancelAnimationFrame(eraf);eraf=0}
+au.addEventListener('play',()=>{if($('#pl').classList.contains('full')&&!eraf)eraf=requestAnimationFrame(eqLoop)});
+au.addEventListener('pause',()=>{if($('#pl').classList.contains('full')&&!eraf)eraf=requestAnimationFrame(eqLoop)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('#pl').classList.contains('full')&&!eraf)eraf=requestAnimationFrame(eqLoop)});
 function expandPl(){const el=$('#pl');if(el.classList.contains('full'))return;el.classList.add('full');el.style.transform='';el.style.transition='';startEq();try{const f=pi>=0&&pq[pi];if(f&&typeof cvPlayer==='function')cvPlayer(f)}catch(e){}}   /* fixed51 */
 function collapsePl(){const el=$('#pl');el.classList.remove('full');el.style.transform='';el.style.transition='';stopEq()}
 $('#pcol').onclick=collapsePl;
