@@ -26,9 +26,10 @@ function openThemes(){
  $('#admb').innerHTML=`<div class="ob-themes"><div class="ob-theme-intro"><b>Внешний вид приложения</b><span>Выбери общую тему интерфейса.</span></div><div class="ob-theme-list">${OBL_THEMES.map(t=>`<button type="button" class="ob-theme${t.id===selected?' selected':''}" data-theme-choice="${t.id}" aria-pressed="${t.id===selected}"><span class="ob-theme-swatch ${t.id}"><i></i><i></i><i></i></span><span class="ob-theme-copy"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span><span class="ob-theme-check">${t.id===selected?icon('check'):''}</span></button>`).join('')}</div><p class="ob-theme-note">Liquid glass выключается автоматически при системной настройке уменьшенной прозрачности.</p></div>`;
 }
 const obShutterAuth=()=>{const v=ld('obl-shutter-auth',{repo:true,enc:true});return v&&typeof v==='object'?v:{repo:true,enc:true}};
-function obSaveShutterAuth(){const v={repo:$('#plauthrepo').checked,enc:$('#plauthenc').checked};sv('obl-shutter-auth',v);say('Настройки запуска из шторки сохранены')}
+function obSaveShutterAuth(){const v={repo:$('#plauthrepo').checked,enc:$('#plauthenc').checked};sv('obl-shutter-auth',v);if(v.enc){Object.keys(KEYS||{}).forEach(r=>shutterKeyForget(r))}else{Object.keys(KEYS||{}).forEach(r=>shutterKeySave(r,KEYS[r]))}say(v.enc?'Подтверждение шифрования включено':'Доверие этому устройству включено для музыки')}
 function openPlayerPrefs(){
  const a=obShutterAuth();$('#plauthrepo').checked=a.repo!==false;$('#plauthenc').checked=a.enc!==false;
+ if(a.enc===false)Object.keys(KEYS||{}).forEach(r=>shutterKeySave(r,KEYS[r]));
  document.querySelectorAll('#plprefs [data-player-style]').forEach(b=>b.classList.toggle('selected',b.dataset.playerStyle===obPlayerStyle()));
  $('#plprefs').hidden=false;
 }

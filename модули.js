@@ -1,4 +1,4 @@
-self.OBLACHKO_BUILD='fixed88-audio-recovery' ;   /* версия сборки: показывается на экране профиля — по ней видно, какая версия реально загружена */
+self.OBLACHKO_BUILD='fixed89-music-trust-art' ;   /* версия сборки: показывается на экране профиля — по ней видно, какая версия реально загружена */
 /* fixed51: ПОДДЕРЖКА СТАРЫХ БРАУЗЕРОВ. Библиотека Telegram при входе по ключу вызывает новые функции JavaScript (bytes.toReversed и др.), которых нет в старых
    браузерах/WebView (до Chrome 110, Safari 16) — вход падал с «Не вышло: bytes.toReversed is not a function». Этот блок выполняется ПЕРВЫМ (до всех модулей и библиотеки)
    и добавляет недостающее, только если его нет: массивы и типизированные массивы (toReversed, toSorted, toSpliced, with, at, findLast, findLastIndex),

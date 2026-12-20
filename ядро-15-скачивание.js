@@ -69,7 +69,7 @@ function dlRaw(f,pre){
 }
 async function urlOf(f,noDisk){
   if(!C.has(f.id)){
-    let parts,n;const raw=noDisk?null:await Promise.race([cGet(f.id),sleep(6000).then(()=>null)]);
+    let parts,n;const raw=noDisk?null:await Promise.race([cGet(f.id),sleep(isAud(f)?900:1800).then(()=>null)]);
     if(raw){parts=[raw];n=raw.size;WARM.add(f.id)}
     else{const r=await dlRaw(f,false);parts=r.parts;n=r.n}
     if(C.has(f.id))return C.get(f.id);

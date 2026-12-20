@@ -7,6 +7,10 @@
 /* ---- чтение архива ---- */
 /* ---- шифрование файлов (AES-256-GCM, ключ из пароля) ---- */
 const KEYS={};let _dd=0;
+/* Optional per-device trust for playback from the notification shade. Only non-extractable CryptoKey objects are stored in IndexedDB, never raw passwords. */
+async function shutterKeySave(r,k=KEYS[r]){if(!r||!k)return false;try{await idbOp('m','readwrite',s=>s.put({id:'shk:'+r,k}));return true}catch(e){return false}}
+async function shutterKeyLoad(r){if(!r)return false;try{const rec=await idbOp('m','readonly',s=>s.get('shk:'+r)),e=encOf(r);if(!rec||!rec.k||!e)return false;await aesD(rec.k,b64d(e.k||e.c));KEYS[r]=rec.k;decAll().then(render);return true}catch(x){try{await idbOp('m','readwrite',s=>s.delete('shk:'+r))}catch(e){}return false}}
+async function shutterKeyForget(r){if(!r)return;try{await idbOp('m','readwrite',s=>s.delete('shk:'+r))}catch(e){}}
 const hasCrypto=()=>!!(window.crypto&&crypto.subtle);
 async function deriveKey(pw,salt){const km=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function aesE(key,u8,aad){const iv=crypto.getRandomValues(new Uint8Array(12)),p={name:'AES-GCM',iv};if(aad)p.additionalData=aad;const ct=new Uint8Array(await crypto.subtle.encrypt(p,key,u8)),o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return o}
@@ -80,7 +84,7 @@ async function ensureKey(r){
   const bioFn=wasBio?async()=>{bk=await bioELoad(r);return !!bk}:undefined;
   const pw=await askPass('Пароль шифрования «'+r+'»','password','',bioFn);if(pw===null)return false;
   if(pw===BIOOK&&bk){KEYS[r]=bk;decAll().then(render);jlog('login','отпечаток: шифрование '+r);return true}
-  try{const o=await openEnc(pw,e);KEYS[r]=o.dk;escrowEnc(r,pw);decAll().then(render);if(wasBio&&BIO.id)bioEPut(r).catch(()=>{});return true}
+  try{const o=await openEnc(pw,e);KEYS[r]=o.dk;escrowEnc(r,pw);decAll().then(render);if(shutterAuthPrefs&&shutterAuthPrefs().enc===false)shutterKeySave(r,o.dk).catch(()=>{});if(wasBio&&BIO.id)bioEPut(r).catch(()=>{});return true}
   catch(x){alert('Неверный пароль шифрования');return false}
 }
 async function setRepoEnc(r,enc){

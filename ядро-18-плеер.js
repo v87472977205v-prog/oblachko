@@ -217,12 +217,13 @@ async function shutterAuthorize(){
       const e=encOf(f.repo);if(e){const pw=await askPass('Пароль шифрования «'+f.repo+'»');if(pw===null)return false;try{KEYS[f.repo]=(await openEnc(pw,e)).dk;decAll().then(render)}catch(x){alert('Неверный пароль шифрования');return false}}
       else if(!await ensureKey(f.repo))return false;SHUTTER_OK.add(encKey);
     }else if(!SHUTTER_OK.has(encKey)){
-      if(!KEYS[f.repo]&&!await ensureKey(f.repo))return false;SHUTTER_OK.add(encKey);
+      if(!KEYS[f.repo]&&!await shutterKeyLoad(f.repo)&&!await ensureKey(f.repo))return false;SHUTTER_OK.add(encKey);
     }
   }
   return true;
 }
 async function msPlay(){
+  if(OFFLINE&&navigator.onLine&&typeof reconnectFromOffline==='function'){await reconnectFromOffline();if(OFFLINE){say('Пока нет связи с архивом. Повторите запуск через несколько секунд.',1);return}}
   if(loadingTrack){HOLD=false;LOADPLAY=true;msState();return}   /* нажали «play», пока трек грузится — начнёт играть сразу после загрузки */
   if(pi>=0&&pq[pi]&&au.src){try{await au.play()}catch(e){}return}
   if(shWaveLast()){try{shResume(true)}catch(e){}return}
