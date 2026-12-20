@@ -23,7 +23,7 @@ function openThemes(){
  openAdm('Темы');const selected=obThemeId();
  $('#admb').innerHTML=`<div class="ob-themes"><div class="ob-theme-intro"><b>Оформление приложения</b><span>Выберите стиль стекла. Настройка сохранится на этом устройстве.</span></div><div class="ob-theme-list">${OBL_THEMES.map(t=>`<button type="button" class="ob-theme${t.id===selected?' selected':''}" data-theme-choice="${t.id}" aria-pressed="${t.id===selected}"><span class="ob-theme-swatch ${t.id}"><i></i><i></i><i></i></span><span class="ob-theme-copy"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span><span class="ob-theme-check">${t.id===selected?icon('check'):''}</span></button>`).join('')}</div><p class="ob-theme-note">Жидкое стекло отключается автоматически в режиме экономии прозрачности.</p></div>`;
 }
-registerExt({id:'themes',name:'Темы',ic:'picture',core:true,open:()=>openThemes()});
+/* Темы доступны всем учётным записям через Настройки приложения, не через каталог расширений. */
 addCss('themes',`
 .th.fo svg{width:38px;height:34px;overflow:visible;color:var(--acc)}.th.fo svg path:first-child{fill:color-mix(in srgb,var(--acc) 64%,#ffe1a0);stroke:color-mix(in srgb,var(--acc) 85%,#fff);stroke-width:1.3}.th.fo svg path:last-child{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.2}
 :root[data-theme="aqua"]{--theme-wall:url("bg-theme-aqua-detail.jpg");--bg:#041714;--card:#15312b;--ink:#e8fff7;--mute:#a1c4b8;--line:rgba(150,237,213,.2);--acc:#83e8c8;--accink:#08251d;--glass-ior:1.33;--glass-tint:rgba(101,229,195,.11);--glass-rainbow:1.3;--glass-glow:.2;--glass-shine:.36;--glass-light:315;--glass-depth:28;--glass-blur:2;--glass-accent:#84f0d0;--bgfx:radial-gradient(110% 65% at 50% 0%,#124b42 0,#06251f 47%,#03110f 100%)}
@@ -120,4 +120,20 @@ addCss('drawer-motion',`
 #dp,#dp.anim{position:relative;transform:translate3d(0,0,0);animation:none!important;transition:transform 280ms cubic-bezier(.22,.75,.25,1)!important;will-change:transform;backface-visibility:hidden;contain:layout paint;overscroll-behavior:contain;background-image:linear-gradient(180deg,rgba(5,24,28,.94),rgba(4,18,23,.98)),var(--theme-wall)!important;background-size:cover;background-position:center;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 #dp button,#dp input{transform:translateZ(0)}
 @media(prefers-reduced-motion:reduce){#drawer,#dp{transition:none!important}}
+`);
+
+/* fixed82 — отдельная цветная фактура шторки для каждой темы */
+addCss('drawer-themes',`
+#dp{isolation:isolate;background-color:#07191d!important;background-image:linear-gradient(180deg,rgba(5,27,34,.68),rgba(4,18,25,.82)),var(--theme-wall)!important;background-position:center 30%;background-size:cover!important;border-right:1px solid color-mix(in srgb,var(--acc) 64%,rgba(255,255,255,.24))!important;box-shadow:18px 0 56px rgba(0,0,0,.34),inset -1px 0 0 rgba(255,255,255,.24)}
+#dp:before{content:"";position:absolute;z-index:0;inset:0;pointer-events:none;background:radial-gradient(ellipse at 90% 4%,color-mix(in srgb,var(--acc) 26%,transparent),transparent 42%),linear-gradient(145deg,rgba(239,255,251,.10),transparent 34%,rgba(255,255,255,.02) 68%,color-mix(in srgb,var(--acc) 12%,transparent));}
+#dp #prof{background:linear-gradient(145deg,color-mix(in srgb,var(--acc) 36%,rgba(255,255,255,.16)),color-mix(in srgb,var(--card) 66%,rgba(3,14,17,.36)))!important;border-color:color-mix(in srgb,var(--acc) 62%,rgba(255,255,255,.34))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 14px 30px rgba(0,0,0,.24)!important}
+#dp #q{background:rgba(2,14,18,.62)!important;border-color:color-mix(in srgb,var(--acc) 70%,rgba(255,255,255,.3))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 5px 20px rgba(0,0,0,.18)!important}
+#dp #extb,#dp #conb,#dp #setb,#dp #addrepo{background:linear-gradient(145deg,color-mix(in srgb,var(--acc) 20%,rgba(255,255,255,.12)),rgba(7,21,26,.60))!important;border-color:color-mix(in srgb,var(--acc) 44%,rgba(255,255,255,.18))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 8px 22px rgba(0,0,0,.16)!important}
+:root[data-theme="aqua"] #dp{--drawer-glow:#55eddf;background-image:linear-gradient(180deg,rgba(3,38,44,.66),rgba(3,20,28,.80)),var(--theme-wall)!important}
+:root[data-theme="forest"] #dp{--drawer-glow:#b5f08a;background-image:linear-gradient(180deg,rgba(12,44,27,.62),rgba(4,21,17,.79)),var(--theme-wall)!important}
+:root[data-theme="prism"] #dp{--drawer-glow:#c5a8ff;background-image:linear-gradient(180deg,rgba(31,29,63,.63),rgba(13,18,38,.82)),var(--theme-wall)!important}
+:root[data-theme="orbit"] #dp{--drawer-glow:#69e7ff;background-image:linear-gradient(180deg,rgba(5,39,59,.62),rgba(4,19,33,.82)),var(--theme-wall)!important}
+#dp:before{background:radial-gradient(ellipse at 88% 6%,color-mix(in srgb,var(--drawer-glow,var(--acc)) 27%,transparent),transparent 43%),linear-gradient(145deg,rgba(239,255,251,.10),transparent 34%,rgba(255,255,255,.02) 68%,color-mix(in srgb,var(--drawer-glow,var(--acc)) 12%,transparent))}
+#dp>*:not(#treebw){position:relative;z-index:1}
+@media(prefers-reduced-transparency:reduce){#dp{background-image:linear-gradient(180deg,rgba(4,18,22,.94),rgba(4,18,22,.98)),var(--theme-wall)!important}#dp:before{display:none}}
 `);

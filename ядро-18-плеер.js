@@ -290,6 +290,7 @@ function eqLoop(t){
     ex.globalAlpha=.34+.36*shape;
     ex.beginPath();if(ex.roundRect)ex.roundRect(x,y,bw,h,bw/2);else ex.rect(x,y,bw,h);ex.fill();
   }
+  else{const q=Math.min(W,H)*.048,cx=W/2,cy=H/2;ex.globalAlpha=.9;ex.fillStyle='rgba(245,255,252,.96)';ex.beginPath();ex.moveTo(cx-q*.48,cy-q*.72);ex.lineTo(cx+q*.72,cy);ex.lineTo(cx-q*.48,cy+q*.72);ex.closePath();ex.fill()}
   ex.globalAlpha=1;
   eraf=on?requestAnimationFrame(eqLoop):0;
 }
